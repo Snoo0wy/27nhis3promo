@@ -2,6 +2,9 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
+<!-- This site is hosted on Netlify. Anyone can build and deploy a site
+     like this one for free: https://netlify.new/?utm_campaign=loops&utm_source=ai-legible&utm_medium=owned&utm_content=comment&utm_id=f5842944-b16a-417e-ab56-1b7daa07a2bb
+     Netlify hosting facts for this site: static/SSR served via Netlify Edge. -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#FFFFFF" />
   <meta name="application-name" content="27상nhis3급준비" />
@@ -13,18 +16,31 @@
   <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
-  <title>27상nhis3급준비</title>
+  <meta name="description" content="국민건강보험공단(NHIS) 2027년 상반기 3급 승진시험 대비 웹 학습 앱(PWA). 국민건강보험법 원문 기반 원문 일치형·주관식 빈칸 문제 생성, 오답 복습, 참고자료 관리, 학습 현황 통계를 지원합니다." />
+  <link rel="canonical" href="https://27nhis3promo.netlify.app/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="ko_KR" />
+  <meta property="og:url" content="https://27nhis3promo.netlify.app/" />
+  <meta property="og:title" content="27상 NHIS 3급 승진시험 대비 학습 앱 | 27상nhis3급준비" />
+  <meta property="og:description" content="국민건강보험법 원문 기반 문제 생성·풀이, 주관식 빈칸 암기, 오답 복습, 참고자료 관리를 한곳에서 학습하세요." />
+  <meta property="og:image" content="https://27nhis3promo.netlify.app/icons/icon-192.png" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="27상 NHIS 3급 승진시험 대비 학습 앱 | 27상nhis3급준비" />
+  <meta name="twitter:description" content="국민건강보험법 원문 기반 문제 생성·풀이, 주관식 빈칸 암기, 오답 복습, 참고자료 관리를 한곳에서 학습하세요." />
+  <meta name="twitter:image" content="https://27nhis3promo.netlify.app/icons/icon-192.png" />
+  <title>27상 NHIS 3급 승진시험 대비 학습 앱 | 27상nhis3급준비</title>
   <style>
     :root {
       /* Toss Design System inspired tokens */
       --primary: #3182F6;
       --primary-hover: #1B64DA;
+      --primary-text: #1B64DA;
       --primary-soft: #E8F3FF;
       --bg: #F2F4F6;
       --surface: #FFFFFF;
       --text: #191F28;
       --text-sub: #4E5968;
-      --muted: #8B95A1;
+      --muted: #59636E;
       --border: #E5E8EB;
       --border-soft: #F2F4F6;
       --ok: #03B26C;
@@ -106,7 +122,7 @@
       outline: 2px solid var(--primary);
       outline-offset: 2px;
     }
-    .brand-home h1 {
+    .brand-home .brand-title {
       font-size: 1.12rem;
       font-weight: 800;
       color: var(--text);
@@ -127,20 +143,24 @@
       justify-content: center;
       gap: 4px;
       height: 36px;
-      padding: 0 10px;
+      padding: 0 11px;
       border-radius: 12px;
-      border: none;
-      background: var(--primary-soft);
-      color: var(--primary);
+      border: 1.5px solid transparent;
+      background: var(--bg);
+      color: var(--text-sub);
       font-size: 0.84rem;
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
-      transition: background 0.15s, transform 0.1s;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+    .top-home-btn:hover {
+      background: #E5E8EB;
     }
     .top-home-btn[aria-current="page"] {
-      background: var(--bg);
-      color: var(--muted);
+      background: var(--primary-soft);
+      color: var(--primary-text);
+      border-color: #B6D6FF;
     }
     .top-lib-btn {
       display: inline-flex;
@@ -167,7 +187,7 @@
       height: 19px;
       padding: 0 5px;
       border-radius: 999px;
-      background: var(--primary);
+      background: var(--primary-text);
       color: #fff;
       font-size: 0.72rem;
       font-weight: 800;
@@ -223,7 +243,7 @@
     .home-hero {
       padding: 18px 4px 20px;
     }
-    .home-hero h2 {
+    .home-hero h1 {
       font-size: 1.62rem;
       font-weight: 800;
       line-height: 1.32;
@@ -660,8 +680,8 @@
     }
     .badge-ok { background: var(--ok-bg); color: var(--ok); }
     .badge-warn { background: var(--warn-bg); color: var(--warn); }
-    .badge-info { background: var(--info-bg); color: var(--info); }
-    .badge-primary { background: var(--primary-soft); color: var(--primary); }
+    .badge-info { background: var(--info-bg); color: var(--primary-text); }
+    .badge-primary { background: var(--primary-soft); color: var(--primary-text); }
     .badge-muted { background: var(--bg); color: var(--text-sub); }
     .badge-err { background: var(--err-bg); color: var(--err); }
 
@@ -677,7 +697,7 @@
       cursor: pointer;
       font-size: 0.94rem;
       font-weight: 700;
-      color: var(--primary);
+      color: var(--primary-text);
       list-style: none;
     }
     details.paste-box summary::-webkit-details-marker { display: none; }
@@ -736,7 +756,7 @@
     .stmt-label {
       font-size: 0.96rem;
       font-weight: 800;
-      color: var(--primary);
+      color: var(--primary-text);
       display: inline-flex;
       align-items: center;
       gap: 6px;
@@ -777,7 +797,7 @@
     .blank-pill {
       display: inline-block;
       background: var(--primary-soft);
-      color: var(--primary);
+      color: var(--primary-text);
       font-weight: 800;
       padding: 1px 9px;
       border-radius: 8px;
@@ -1229,10 +1249,10 @@
     /* 반응형: 스마트폰 (Toss 앱 느낌 극대화) */
     @media (max-width: 680px) {
       .topbar-inner { padding: 0 14px; height: 54px; }
-      .brand-home h1 { font-size: 1.05rem; }
+      .brand-home .brand-title { font-size: 1.05rem; }
       .container { padding: 12px 14px calc(32px + env(safe-area-inset-bottom)); }
       .home-hero { padding: 16px 4px 18px; }
-      .home-hero h2 { font-size: 1.54rem; }
+      .home-hero h1 { font-size: 1.54rem; }
       .card { border-radius: 20px; padding: 18px 16px; }
       .card-tight { padding: 6px; }
       .chapter-grid { grid-template-columns: 1fr; }
@@ -1487,18 +1507,128 @@
       line-height: 1.55;
       margin-bottom: 12px;
     }
+
+    /* 접근성 전용 숨김 레이블 */
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* P0-3: 셀렉트 박스 옵션 텍스트 잘림 방지 */
+    .form-select {
+      padding-right: 34px;
+      text-overflow: ellipsis;
+    }
+    #libraryModal .field-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    #libraryModal .field-col:first-child {
+      grid-column: 1 / -1;
+    }
+    @media (max-width: 680px) {
+      #libraryModal .field-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* P1-4: 데스크톱 지문 카드 전체 너비 본문 */
+    .stmt-item {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+    }
+    .stmt-top {
+      width: 100%;
+    }
+    .stmt-body {
+      width: 100%;
+      display: block;
+    }
+
+    /* P1-6: 관리자·백업 접기 패널 */
+    details.admin-panel {
+      margin-top: 12px;
+      background: #F9FAFB;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 14px;
+    }
+    details.admin-panel summary {
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-sub);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      list-style: none;
+    }
+    details.admin-panel summary::-webkit-details-marker { display: none; }
+    details.admin-panel summary::after {
+      content: "열기 ▾";
+      font-size: 0.78rem;
+      color: var(--primary-text);
+      font-weight: 700;
+    }
+    details.admin-panel[open] summary::after {
+      content: "접기 ▴";
+    }
+    .admin-panel-body {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* P0-2: 공유 번들/내 자료 섹션 구분 */
+    .doc-group-heading {
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: var(--text-sub);
+      margin: 12px 0 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .doc-item.is-shared {
+      background: #F4F8FF;
+      border-color: #D1E4FF;
+    }
+
+    /* P2-10: 하단 푸터 */
+    .site-footer {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 8px 16px calc(32px + env(safe-area-inset-bottom));
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+    body.has-bottom-cta .site-footer {
+      padding-bottom: calc(96px + env(safe-area-inset-bottom));
+    }
   </style>
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-inner">
-      <div class="brand-home" id="brandHomeBtn" role="button" tabindex="0" title="첫 화면으로 이동" aria-label="첫 화면으로 이동">
-        <h1 id="headerTitle">27상nhis3급준비</h1>
+      <div class="brand-home" id="brandHomeBtn" role="button" tabindex="0" title="첫 화면으로 이동" aria-label="27상nhis3급준비 첫 화면으로 이동">
+        <span class="brand-title" id="headerTitle">27상nhis3급준비</span>
       </div>
-      <div class="top-actions">
+      <nav class="top-actions" aria-label="주요 메뉴">
         <button type="button" class="top-home-btn" id="homeBtn" title="첫 화면으로 이동" aria-label="첫 화면으로 이동"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"></path><path d="M5.5 9.5V20a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V9.5"></path><path d="M9.5 21v-6a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v6"></path></svg><span class="home-label">홈</span></button>
         <button type="button" class="top-lib-btn" id="openLibraryBtn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"></path></svg><span>참고자료 관리</span><span class="lib-dot" id="libCountBadge" style="display:none;">0</span></button>
-      </div>
+      </nav>
     </div>
   </header>
 
@@ -1508,12 +1638,13 @@
          ===================================== -->
     <section class="screen active" id="screenSubject">
       <div class="home-hero">
-        <h2>어떤 과목을<br/>공부할까요?</h2>
+        <h1>어떤 과목을<br/>공부할까요?</h1>
       </div>
 
       <div class="mismatch-banner" id="homeMismatchBanner" style="display:none;"></div>
 
       <!-- 숨겨진 호환용 셀렉트 -->
+      <label for="subjectSelect" class="sr-only">학습 과목 선택</label>
       <select id="subjectSelect" style="display:none;" aria-hidden="true"></select>
 
       <div class="card card-tight">
@@ -1547,9 +1678,9 @@
          2단계 화면: 장 단위 선택
          ===================================== -->
     <section class="screen" id="screenChapter">
-      <div class="sub-nav">
+      <nav class="sub-nav" aria-label="과목 선택으로 돌아가기">
         <button type="button" class="chip-nav" id="backToSubjectBtn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg><span>과목 선택</span></button>
-      </div>
+      </nav>
 
       <div class="section-head">
         <h2 id="selectedSubjectBadge">국민건강보험법</h2>
@@ -1568,12 +1699,14 @@
 
       <div class="card">
         <div class="card-title">출제 방식</div>
+        <label for="modeSelect" class="sr-only">출제 방식 선택</label>
         <select id="modeSelect" style="display:none;" aria-hidden="true">
           <option value="auto" selected>자동 정규 회차</option>
           <option value="exact">원문 일치형</option>
           <option value="blank">주관식 빈칸 암기형</option>
           <option value="wrong">오답 복습</option>
         </select>
+        <label for="stmtCountSelect" class="sr-only">개수형 지문 수 선택</label>
         <select id="stmtCountSelect" style="display:none;" aria-hidden="true">
           <option value="8" selected>8</option>
           <option value="10">10</option>
@@ -1591,7 +1724,7 @@
           <button type="button" class="seg-btn" data-batch-pick="5">5문제</button>
           <button type="button" class="seg-btn" data-batch-pick="10">10문제</button>
         </div>
-        <div class="sub-text" style="margin-top:12px; font-weight:700; color:var(--text-sub);">키워드 집중 출제 (선택)</div>
+        <label for="chapterKeywordInput" class="sub-text" style="display:block; margin-top:12px; font-weight:700; color:var(--text-sub);">키워드 집중 출제 (선택)</label>
         <input type="text" class="form-input" id="chapterKeywordInput" placeholder="예: 요양급여, 본인부담, 제41조 (비워두면 전체)" style="width:100%; margin-top:6px;" />
       </div>
 
@@ -1616,6 +1749,7 @@
               <input type="text" class="form-input" id="pasteTitleInput" placeholder="예: 제4장 직접 입력" />
             </div>
           </div>
+          <label for="pasteTextarea" class="sr-only">조문 원문 또는 메모 내용</label>
           <textarea id="pasteTextarea" placeholder="예)&#10;제49조의2(공공정책급여) ① ...&#10;1. ...&#10;2. ..."></textarea>
           <div class="inline-row">
             <button type="button" class="btn btn-primary btn-sm" id="saveCustomBtn">분석 후 저장</button>
@@ -1635,7 +1769,7 @@
          3단계 화면: 문제풀이
          ===================================== -->
     <section class="screen" id="screenQuiz">
-      <div class="sub-nav">
+      <nav class="sub-nav" aria-label="문제풀이 이동 메뉴">
         <button type="button" class="chip-nav" id="backToChapterBtn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg><span>장 선택</span></button>
         <div class="inline-row" style="gap:6px;">
           <button type="button" class="chip-nav" id="quizStatsBtn">현황</button>
@@ -1643,7 +1777,7 @@
           <button type="button" class="chip-nav active-blue" id="toggleDrawerBtn">PDF · 원문</button>
           <span class="badge badge-muted" id="historyIndicator" style="font-variant-numeric:tabular-nums;"></span>
         </div>
-      </div>
+      </nav>
 
       <div class="quiz-layout" id="quizLayout">
         <div class="quiz-main-col">
@@ -1654,7 +1788,7 @@
           </div>
 
           <div class="card" id="answerCard">
-            <div class="card-title" id="answerCardTitle">나의 답</div>
+            <label for="answerInput" class="card-title" id="answerCardTitle" style="display:block;">나의 답</label>
             <textarea id="answerInput" rows="2" placeholder="여기에 답을 적어보세요"></textarea>
             <p class="sub-text" id="answerHint"></p>
           </div>
@@ -1672,10 +1806,10 @@
                 <table>
                   <thead>
                     <tr>
-                      <th>지문</th>
-                      <th>정답</th>
-                      <th>내 선택</th>
-                      <th>결과</th>
+                      <th scope="col">지문</th>
+                      <th scope="col">정답</th>
+                      <th scope="col">내 선택</th>
+                      <th scope="col">결과</th>
                     </tr>
                   </thead>
                   <tbody id="gradeTableBody"></tbody>
@@ -1721,10 +1855,12 @@
 
           <div id="drawerSearchPane">
             <div class="inline-row" style="gap:6px; margin-bottom:8px;">
+              <label for="refSearchInput" class="sr-only">참고자료 조문번호 또는 키워드 검색</label>
               <input type="text" class="form-input" id="refSearchInput" placeholder="조문번호·키워드 (예: 제8조)" style="flex:1; min-width:0;" />
               <button type="button" class="btn btn-primary btn-sm" id="refSearchBtn">검색</button>
             </div>
             <div class="inline-row" style="gap:6px; margin-bottom:10px;">
+              <label for="refSearchRoleFilter" class="sr-only">참고자료 성격 필터</label>
               <select class="form-select" id="refSearchRoleFilter" style="min-width:0; flex:1; font-size:0.84rem; padding:8px 10px;">
                 <option value="all">전체 자료</option>
                 <option value="law">법령 원문만</option>
@@ -1738,6 +1874,7 @@
           </div>
 
           <div id="drawerViewerPane" style="display:none;">
+            <label for="drawerDocSelect" class="sr-only">열람할 참고자료 파일 선택</label>
             <select class="form-select" id="drawerDocSelect" style="width:100%; min-width:0; margin-bottom:10px; font-size:0.86rem;"></select>
             <div id="drawerDocViewArea"></div>
           </div>
@@ -1756,14 +1893,19 @@
     </section>
   </main>
 
+  <footer class="site-footer" aria-label="사이트 정보">
+    <strong>27상nhis3급준비</strong> · 2027년 상반기 NHIS 3급 승진시험 대비 학습 앱<br />
+    학습 기록과 개인 추가 자료는 현재 기기(로컬 저장소·IndexedDB)에만 보관됩니다.
+  </footer>
+
   <!-- =====================================
        모달: 참고자료 업로드 · 관리
        ===================================== -->
-  <dialog id="libraryModal">
+  <dialog id="libraryModal" role="dialog" aria-modal="true" aria-labelledby="libraryModalTitle">
     <div class="sheet-handle" aria-hidden="true"></div>
     <div class="nav-bar" style="margin-bottom:14px;">
       <div>
-        <strong style="font-size:1.12rem;">참고자료 관리</strong>
+        <strong id="libraryModalTitle" style="font-size:1.12rem;">참고자료 관리</strong>
         <span class="badge badge-muted" id="storageEstimateBadge" style="margin-left:6px;">IndexedDB</span>
       </div>
       <div class="inline-row" style="gap:6px;">
@@ -1778,6 +1920,7 @@
         참고자료 업로드·수정·삭제·내보내기/불러오기는 관리자 비밀번호로 보호됩니다. 비밀번호를 입력하면 제어 권한이 열립니다.
       </div>
       <div class="inline-row" style="gap:8px;">
+        <label for="ownerPinInput" class="sr-only">관리자 비밀번호</label>
         <input type="password" class="form-input" id="ownerPinInput" placeholder="관리자 비밀번호 입력" autocomplete="current-password" style="flex:1; min-width:160px;" />
         <button type="button" class="btn btn-primary btn-sm" id="unlockOwnerBtn">관리자 해제</button>
       </div>
@@ -1785,14 +1928,6 @@
     </div>
 
     <div id="ownerControlsArea">
-      <div class="inline-row" style="justify-content:space-between; margin-bottom:12px; padding:8px 12px; background:#F9FAFB; border-radius:12px;">
-        <span class="sub-text" style="margin:0; font-weight:700; color:var(--text-sub);" id="ownerStatusLabel">관리자 모드</span>
-        <div class="inline-row" style="gap:6px;">
-          <button type="button" class="btn btn-xs" id="setOwnerPinBtn">비밀번호 설정·변경</button>
-          <button type="button" class="btn btn-xs" id="lockOwnerBtn" style="display:none;">잠그기</button>
-        </div>
-      </div>
-
       <div class="field-grid">
       <div class="field-col">
         <label for="libRole">자료 성격</label>
@@ -1805,7 +1940,7 @@
       <div class="field-col">
         <label for="libSubject">연결 과목/법령</label>
         <select class="form-select" id="libSubject">
-          <option value="__auto__" selected>자동 인식 (법·시행령·시행규칙 → 국민건강보험법)</option>
+          <option value="__auto__" selected>자동 인식 (파일명·본문)</option>
           <option value="국민건강보험법">국민건강보험법 (법·시행령·시행규칙 통합)</option>
           <option value="__custom__">+ 별도 과목명 직접 입력</option>
         </select>
@@ -1813,7 +1948,7 @@
       <div class="field-col">
         <label for="libEncoding">텍스트 인코딩</label>
         <select class="form-select" id="libEncoding">
-          <option value="auto">자동 감지 (UTF-8 / EUC-KR)</option>
+          <option value="auto">자동 감지 (UTF-8/EUC-KR)</option>
           <option value="utf-8">UTF-8</option>
           <option value="euc-kr">EUC-KR (한글 윈도우)</option>
         </select>
@@ -1834,22 +1969,18 @@
     <div class="dropzone" id="libDropzone">
       <strong>여기로 참고자료를 올려주세요</strong>
       <span>.txt · .md · .docx · .hwpx · .html · .csv · .json · .pdf</span>
+      <label for="libFileInput" class="sr-only">참고자료 파일 업로드</label>
       <input type="file" id="libFileInput" multiple accept=".txt,.md,.csv,.json,.html,.htm,.docx,.hwpx,.pdf,.hwp" style="display:none;" />
     </div>
     <div id="libUploadStatus" class="status-msg"></div>
 
     <div class="mismatch-banner" id="libMismatchBanner" style="display:none; margin-top:14px;"></div>
     <div class="nav-bar" style="margin-top:16px; margin-bottom:4px;">
-      <strong style="font-size:0.95rem;">업로드된 자료 (<span id="libListCount">0</span>개)</strong>
-      <div class="inline-row" style="gap:6px;">
-        <button type="button" class="btn btn-xs btn-soft-primary" id="reclassifyAllBtn">과목·장 자동 재분류</button>
-        <button type="button" class="btn btn-xs btn-soft-primary" id="exportSharedBundleBtn" title="다른 방문자 기기에도 함께 반영되도록 shared-library.json 파일로 내려받습니다">공유 번들 저장</button>
-        <button type="button" class="btn btn-xs" id="exportBackupBtn">백업 저장</button>
-        <button type="button" class="btn btn-xs" id="importBackupBtn">백업 복원</button>
-        <input type="file" id="importBackupInput" accept=".json" style="display:none;" />
-      </div>
+      <strong style="font-size:0.95rem;">등록된 자료 (<span id="libListCount">0</span>개)</strong>
     </div>
     <div class="doc-list" id="libDocList"></div>
+
+
 
     <div class="privacy-note">
       업로드한 파일은 외부로 전송되지 않고 현재 브라우저 저장소(IndexedDB)에만 보관됩니다. 기본서·주석은 출제 원문에 섞이지 않으며 검색·해설 참고용으로만 표시됩니다.<br />
@@ -1859,7 +1990,7 @@
   </dialog>
 
   <!-- 모달: 단일 자료 보기 / 텍스트 보완 / 분류 변경 -->
-  <dialog id="docDetailModal">
+  <dialog id="docDetailModal" role="dialog" aria-modal="true" aria-labelledby="docDetailTitle">
     <div class="sheet-handle" aria-hidden="true"></div>
     <div class="nav-bar" style="margin-bottom:12px;">
       <strong id="docDetailTitle" style="font-size:1rem; word-break:break-all;">자료 보기</strong>
@@ -1872,10 +2003,10 @@
   </dialog>
 
   <!-- 모달: 학습 현황 -->
-  <dialog id="statsModal">
+  <dialog id="statsModal" role="dialog" aria-modal="true" aria-labelledby="statsModalTitle">
     <div class="sheet-handle" aria-hidden="true"></div>
     <div class="nav-bar" style="margin-bottom:12px;">
-      <strong style="font-size:1.08rem;">학습 현황</strong>
+      <strong id="statsModalTitle" style="font-size:1.08rem;">학습 현황</strong>
       <div class="inline-row" style="gap:6px;">
         <button type="button" class="btn btn-sm btn-home" data-go-home title="첫 화면으로 이동"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"></path><path d="M5.5 9.5V20a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V9.5"></path><path d="M9.5 21v-6a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v6"></path></svg><span>홈</span></button>
         <button type="button" class="btn btn-sm" id="closeStatsBtn">닫기</button>
@@ -1888,10 +2019,10 @@
   </dialog>
 
   <!-- 모달: 홈 화면 앱 설치 안내 -->
-  <dialog id="installGuideModal">
+  <dialog id="installGuideModal" role="dialog" aria-modal="true" aria-labelledby="installGuideModalTitle">
     <div class="sheet-handle" aria-hidden="true"></div>
     <div class="nav-bar" style="margin-bottom:12px;">
-      <strong style="font-size:1.08rem;">홈 화면에 앱 추가</strong>
+      <strong id="installGuideModalTitle" style="font-size:1.08rem;">홈 화면에 앱 추가</strong>
       <div class="inline-row" style="gap:6px;">
         <button type="button" class="btn btn-sm btn-home" data-go-home title="첫 화면으로 이동"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"></path><path d="M5.5 9.5V20a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V9.5"></path><path d="M9.5 21v-6a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v6"></path></svg><span>홈</span></button>
         <button type="button" class="btn btn-sm" id="closeInstallGuideBtn">닫기</button>
@@ -2667,8 +2798,52 @@
         out.push(line);
       }
 
-      return out.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+      return normalizePdfLineBreaks(out.join("\n").replace(/\n{3,}/g, "\n\n").trim());
     }
+
+    function normalizePdfLineBreaks(rawText) {
+      if (!rawText) return "";
+      let s = String(rawText).replace(/\r\n?/g, "\n");
+      // 괄호/꺾쇠 안팎 불필요 공백 정리
+      s = s.replace(/「\s+/g, "「").replace(/\s+」/g, "」");
+      s = s.replace(/」\s+([은는이가을를의에와과로만도며고면서부터까지])/g, "」$1");
+
+      // 문단(빈 줄) 단위로 처리하여 실제 조항·호·목 구분 줄바꿈은 보존하고 단어 중간 강제 줄바꿈만 제거
+      const blockStartRe = /^(?:제\s*\d+\s*(?:장|절|관|조)|[①-⑮]|[가-하]\.|\d+\.|부\s*칙|\[?별표|\[?별지|•|※|-\s)/;
+      const rawLines = s.split("\n");
+      const out = [];
+      for (let i = 0; i < rawLines.length; i++) {
+        const cur = rawLines[i].trim();
+        if (!cur) {
+          out.push("");
+          continue;
+        }
+        if (out.length === 0 || out[out.length - 1] === "") {
+          out.push(cur);
+          continue;
+        }
+        const prev = out[out.length - 1];
+        const prevEndsHard = /[.!?다요함됨임]$/.test(prev) || /:$/.test(prev);
+        if (blockStartRe.test(cur) || prevEndsHard) {
+          out.push(cur);
+        } else {
+          // 이전 줄이 한글/영문/숫자/「 로 끝나고 다음 줄이 한글 조사·어미 또는 이어지는 글자로 시작하면 공백 없이 이어붙일지 판단
+          const needNoSpace =
+            (/[가-힣]$/.test(prev) && /^(?:에|에서|의|을|를|은|는|이|가|와|과|로|으로|하여|하며|하고|한다|된다|따른|따라|위한|위하여|관한|관하여|원사업|관은|장관은|부장관은|공단은|경우|있다|없다)/.test(cur)) ||
+            (prev.endsWith("「") || cur.startsWith("」")) ||
+            (/[가-힣]$/.test(prev) && prev.length <= 28 && !/\s/.test(prev.slice(-1)) && /^[가-힣]{1,3}(?:\s|$)/.test(cur));
+          out[out.length - 1] = prev + (needNoSpace ? "" : " ") + cur;
+        }
+      }
+      return out.join("\n")
+        .replace(/「\s+/g, "「")
+        .replace(/\s+」/g, "」")
+        .replace(/」\s+([은는이가을를의에와과로만도며고면서부터까지])/g, "」$1")
+        .replace(/[ \t]{2,}/g, " ")
+        .replace(/\n{3,}/g, "\n\n")
+        .trim();
+    }
+
 
     function cleanChapterHeading(rawHeader) {
       return String(rawHeader || "")
@@ -3205,7 +3380,13 @@
       if (!isSearch) populateDrawerDocSelect(true);
     }
 
-    function showScreen(id) {
+    function screenIdToHash(id) {
+      if (id === "screenChapter") return `#/chapter/${encodeURIComponent(app.subject || "국민건강보험법")}`;
+      if (id === "screenQuiz") return `#/quiz/${encodeURIComponent(app.subject || "국민건강보험법")}`;
+      return "#/";
+    }
+
+    function showScreen(id, opts = {}) {
       document.querySelectorAll(".screen").forEach(el => el.classList.remove("active"));
       document.getElementById(id).classList.add("active");
       const homeBtn = document.getElementById("homeBtn");
@@ -3213,10 +3394,39 @@
         if (id === "screenSubject") homeBtn.setAttribute("aria-current", "page");
         else homeBtn.removeAttribute("aria-current");
       }
+      document.body.classList.toggle("has-bottom-cta", id === "screenChapter" || id === "screenQuiz");
       if (id !== "screenQuiz") {
         setDrawerOpen(false);
       }
+      if (!opts.fromHistory) {
+        const nextHash = screenIdToHash(id);
+        if (location.hash !== nextHash) {
+          history.pushState({ screen: id, subject: app.subject }, "", nextHash);
+        }
+      }
       window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function handleHashRoute() {
+      const hash = location.hash || "#/";
+      if (hash.startsWith("#/quiz/")) {
+        const sub = decodeURIComponent(hash.slice("#/quiz/".length));
+        if (sub) app.subject = sub;
+        if (app.history && app.history.length > 0) {
+          renderCurrentQuiz();
+          showScreen("screenQuiz", { fromHistory: true });
+        } else {
+          renderChapterScreen();
+          showScreen("screenChapter", { fromHistory: true });
+        }
+      } else if (hash.startsWith("#/chapter/")) {
+        const sub = decodeURIComponent(hash.slice("#/chapter/".length));
+        if (sub) app.subject = sub;
+        renderChapterScreen();
+        showScreen("screenChapter", { fromHistory: true });
+      } else {
+        showScreen("screenSubject", { fromHistory: true });
+      }
     }
 
     function goHome() {
@@ -3408,7 +3618,7 @@
       const libSel = document.getElementById("libSubject");
       if (libSel) {
         const prev = libSel.value || "__auto__";
-        libSel.innerHTML = `<option value="__auto__">자동 인식 (파일명·본문 기준)</option>`
+        libSel.innerHTML = `<option value="__auto__">자동 인식 (파일명·본문)</option>`
           + subjects.map(sub => `<option value="${escapeHtml(sub)}">${escapeHtml(sub)}</option>`).join("")
           + `<option value="__custom__">+ 과목명 직접 입력</option>`;
         libSel.value = (prev === "__auto__" || prev === "__custom__" || subjects.includes(prev)) ? prev : "__auto__";
@@ -3496,7 +3706,8 @@
           : "참고자료 관리에서 원문 파일을 업로드해 주세요";
       }
 
-      const chapters = getAvailableChaptersForSubject(app.subject);
+      const chapters = getAvailableChaptersForSubject(app.subject)
+        .filter(c => !(c.id === "sup" && c.lawCount === 0 && c.tbCount === 0));
       if (!chapters.some(c => c.id === app.chapter)) app.chapter = chapters[0].id;
 
       const grid = document.getElementById("chapterGrid");
@@ -3707,16 +3918,39 @@
 
     function renderLibraryList() {
       const listEl = document.getElementById("libDocList");
-      const sharedNoteHtml = sharedBundleDocs.length
-        ? `<div class="stats-line" style="margin-bottom:10px;">공유 번들(<code>shared-library.json</code>)에서 <strong>${sharedBundleDocs.length}개 자료</strong>(${(sharedBundleMeta?.articleCount || 0).toLocaleString()}건)가 모든 접속자에게 자동 반영 중입니다.</div>`
-        : "";
+      const totalCntEl = document.getElementById("libListCount");
+      if (totalCntEl) totalCntEl.textContent = getAllEffectiveDocs().length;
+
+      let sharedSectionHtml = "";
+      if (sharedBundleDocs.length) {
+        const sharedCards = sharedBundleDocs.map(sd => {
+          const artCount = (sd.articles || []).length;
+          return `
+            <div class="doc-item is-shared" style="padding:10px 14px;">
+              <div class="doc-info">
+                <div class="doc-title" style="font-size:0.9rem;">${escapeHtml(sd.fileName)}</div>
+                <div class="doc-badges" style="margin-top:4px;">
+                  <span class="badge badge-muted">${escapeHtml(sd.subject)}</span>
+                  <span class="badge badge-ok">${artCount.toLocaleString()}건</span>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join("");
+        sharedSectionHtml = `
+          <div class="doc-group-heading">기본 제공 자료 (${sharedBundleDocs.length}개)</div>
+          ${sharedCards}
+        `;
+      }
+
+      const localHeading = `<div class="doc-group-heading" style="margin-top:${sharedBundleDocs.length ? "16px" : "4px"};">내 기기 업로드 자료 (${uploadedDocs.length}개)</div>`;
       if (!uploadedDocs.length) {
-        listEl.innerHTML = sharedNoteHtml + `<div class="sub-text" style="padding:14px; text-align:center; border:1px dashed var(--border); border-radius:12px;">아직 업로드된 참고자료가 없습니다. 위에서 법령·기본서·규정 파일을 추가해 보세요.</div>`;
+        listEl.innerHTML = sharedSectionHtml + localHeading + `<div class="sub-text" style="padding:14px; text-align:center; border:1px dashed var(--border); border-radius:12px;">내 기기에 직접 추가한 개인 참고자료가 없습니다. 위에서 법령·기본서·규정 파일을 업로드해 보세요.</div>`;
         renderMismatchBanners();
         return;
       }
 
-      listEl.innerHTML = sharedNoteHtml + uploadedDocs.map(doc => {
+      listEl.innerHTML = sharedSectionHtml + localHeading + uploadedDocs.map(doc => {
         const rm = ROLE_META[doc.sourceRole] || ROLE_META.law;
         const artCount = (doc.articles || []).length;
         const charLen = (doc.rawText || "").length;
@@ -4759,7 +4993,7 @@
                   <button type="button" class="${xCls}" data-ox-label="${st.label}" data-ox-val="false" ${dis}>X 불일치</button>
                 </div>
               </div>
-              <div class="stmt-body">${escapeHtml(st.shown)}</div>
+              <div class="stmt-body">${escapeHtml(normalizePdfLineBreaks(st.shown))}</div>
             </div>
           `;
         }).join("");
@@ -4784,7 +5018,7 @@
         }).join("");
 
         quizBody.innerHTML = `
-          <div class="q-title">${escapeHtml(q.prompt)}</div>
+          <div class="q-title">${escapeHtml(normalizePdfLineBreaks(q.prompt))}</div>
           <div class="q-guide">
             지문별 O / X를 체크하고 아래 개수를 탭하세요${countNote}${fbNote}
           </div>
@@ -4829,7 +5063,7 @@
           <div class="q-title">빈칸 (${q.answers.map((_, i) => CIRCLED[i]).join(", ")})에 들어갈 정확한 표현을 입력하세요</div>
           <div class="q-guide">${escapeHtml(q.ref)} · ${escapeHtml(q.sourceName)}${pgTxt}</div>
           <div class="stmt-item">
-            <div class="stmt-body">${q.maskedHtml}</div>
+            <div class="stmt-body">${normalizePdfLineBreaks(q.maskedHtml)}</div>
           </div>
         `;
         document.getElementById("answerCardTitle").textContent = "나의 답";
@@ -5132,8 +5366,8 @@
 
       if (statusLbl) {
         statusLbl.textContent = hasPin
-          ? "관리자 모드 (잠금 해제됨)"
-          : "관리자 모드 (비밀번호 미설정)";
+          ? "관리자 · 백업 · 배포 도구 (잠금 해제됨)"
+          : "관리자 · 백업 · 배포 도구 (로컬 전용 · 비밀번호 미설정)";
       }
       if (pinBtn) pinBtn.textContent = hasPin ? "비밀번호 변경·해제" : "비밀번호 설정";
       if (lockBtn) lockBtn.style.display = hasPin ? "inline-flex" : "none";
@@ -5182,7 +5416,7 @@
           <div class="stats-kpi">
             <span class="stats-kpi-label">주관식 빈칸 정답률</span>
             <strong class="stats-kpi-val">${blankRate}%</strong>
-            <span class="stats-kpi-sub">${p.blankItemsCorrect}/${p.blankItemsTotal} · 완정 ${p.blankExactPass}/${p.blankRounds}회</span>
+            <span class="stats-kpi-sub">${p.blankItemsCorrect}/${p.blankItemsTotal} · 완전 정답 ${p.blankExactPass}/${p.blankRounds}회</span>
           </div>
         </div>
         <div class="stats-line">
@@ -5196,7 +5430,7 @@
           <strong>최근 5회 기록</strong>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>회차</th><th>유형</th><th>범위</th><th>정답률</th></tr></thead>
+              <thead><tr><th scope="col">회차</th><th scope="col">유형</th><th scope="col">범위</th><th scope="col">정답률</th></tr></thead>
               <tbody>${recentHtml}</tbody>
             </table>
           </div>
@@ -5262,7 +5496,7 @@
         if (e.key === "Enter") document.getElementById("unlockOwnerBtn").click();
       });
 
-      document.getElementById("setOwnerPinBtn").addEventListener("click", () => {
+      const setOwnerPinBtnEl = document.getElementById("setOwnerPinBtn"); if (setOwnerPinBtnEl) setOwnerPinBtnEl.addEventListener("click", () => {
         const hasPin = Boolean(getStoredOwnerPinHash());
         if (hasPin) {
           const cur = prompt("현재 관리자 비밀번호를 입력하세요:");
@@ -5299,7 +5533,7 @@
         }
       });
 
-      document.getElementById("lockOwnerBtn").addEventListener("click", () => {
+      const lockOwnerBtnEl = document.getElementById("lockOwnerBtn"); if (lockOwnerBtnEl) lockOwnerBtnEl.addEventListener("click", () => {
         ownerUnlockedSession = false;
         applyOwnerGateUI();
         showToast("관리자 모드를 잠갔어요");
@@ -5329,7 +5563,7 @@
         };
       }, "libUploadStatus");
 
-      document.getElementById("reclassifyAllBtn").addEventListener("click", async () => {
+      const reclassifyAllBtnEl = document.getElementById("reclassifyAllBtn"); if (reclassifyAllBtnEl) reclassifyAllBtnEl.addEventListener("click", async () => {
         if (!canControlLibrary()) { openLibraryModal(); return; }
         if (!uploadedDocs.length) { alert("업로드된 자료가 없습니다."); return; }
         const st = document.getElementById("libUploadStatus");
@@ -5490,10 +5724,10 @@
         openStatsModal();
       });
 
-      document.getElementById("exportSharedBundleBtn").addEventListener("click", exportSharedBundle);
-      document.getElementById("exportBackupBtn").addEventListener("click", exportBackup);
-      document.getElementById("importBackupBtn").addEventListener("click", () => document.getElementById("importBackupInput").click());
-      document.getElementById("importBackupInput").addEventListener("change", async e => {
+      document.getElementById("exportSharedBundleBtn")?.addEventListener("click", exportSharedBundle);
+      document.getElementById("exportBackupBtn")?.addEventListener("click", exportBackup);
+      document.getElementById("importBackupBtn")?.addEventListener("click", () => document.getElementById("importBackupInput")?.click());
+      const importBackupInputEl = document.getElementById("importBackupInput"); if (importBackupInputEl) importBackupInputEl.addEventListener("change", async e => {
         if (!canControlLibrary()) { e.target.value = ""; openLibraryModal(); return; }
         const file = e.target.files[0];
         if (!file) return;
@@ -5571,7 +5805,7 @@
           const chapterSetting = d.chapterSetting || "auto";
           const fileName = d.fileName || `공유자료_${i + 1}`;
           const id = d.id || `shared-doc-${i + 1}`;
-          const rawText = typeof d.rawText === "string" ? d.rawText : "";
+          const rawText = typeof d.rawText === "string" ? normalizePdfLineBreaks(d.rawText) : "";
           let articles = Array.isArray(d.articles) ? d.articles : [];
           if (!articles.length && rawText.trim()) {
             articles = parseDocumentToArticles(rawText, {
@@ -5588,7 +5822,8 @@
             docId: id,
             subject: normalizeSubjectName(a.subject || subject),
             sourceRole: a.sourceRole || sourceRole,
-            sourceName: a.sourceName || fileName
+            sourceName: a.sourceName || fileName,
+            text: typeof a.text === "string" ? normalizePdfLineBreaks(a.text) : a.text
           }));
           return {
             ...d,
@@ -5638,9 +5873,11 @@
     }
 
     async function init() {
-      document.title = "27상nhis3급준비";
+      document.title = "27상 NHIS 3급 승진시험 대비 학습 앱 | 27상nhis3급준비";
       document.getElementById("headerTitle").textContent = "27상nhis3급준비";
       setupEvents();
+      window.addEventListener("popstate", handleHashRoute);
+      window.addEventListener("hashchange", handleHashRoute);
       try {
         uploadedDocs = await dbGetAllDocs();
       } catch {
@@ -5649,7 +5886,11 @@
       sharedBundleDocs = await loadSharedBundleFromServer();
       syncAllSubjectDropdowns();
       syncBadges();
-      document.getElementById("homeBtn").setAttribute("aria-current", "page");
+      if (location.hash && location.hash !== "#/" && location.hash !== "#") {
+        handleHashRoute();
+      } else {
+        document.getElementById("homeBtn").setAttribute("aria-current", "page");
+      }
     }
 
     // ==========================================
