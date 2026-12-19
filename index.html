@@ -952,6 +952,8 @@
       color: var(--primary);
       margin-bottom: 4px;
     }
+    mark.mark-bad { background:#fbdada; color:#b71c1c; font-weight:800; }
+    mark.mark-good { background:#d6f2e2; color:#0b6b3a; font-weight:800; }
     mark {
       background: var(--mark-bg);
       padding: 1px 4px;
@@ -1693,6 +1695,7 @@
         <select id="modeSelect" style="display:none;" aria-hidden="true">
           <option value="auto" selected>자동 정규 회차</option>
           <option value="exact">원문 일치형</option>
+          <option value="variant">법령 변형형</option>
           <option value="blank">주관식 빈칸 암기형</option>
           <option value="wrong">오답 복습</option>
         </select>
@@ -1702,6 +1705,28 @@
           <option value="10">10</option>
         </select>
         <div class="mode-chip-grid" id="modeChipGrid"></div>
+        <div class="field-grid" style="margin-top:12px;">
+          <div class="field-col">
+            <label for="qtypeSelect">출제 유형</label>
+            <select class="form-select" id="qtypeSelect">
+              <option value="auto" selected>자동 (유형 혼합)</option>
+              <option value="count">개수형</option>
+              <option value="ox">정오 선택형</option>
+              <option value="blankcombo">빈칸 조합형</option>
+              <option value="blanksum">빈칸 합계형</option>
+              <option value="delegate">위임법령 구분형</option>
+              <option value="case">사례 적용형</option>
+              <option value="blank">주관식 빈칸형 (10문항)</option>
+            </select>
+          </div>
+          <div class="field-col">
+            <label for="choiceCountSelect">선택지 수</label>
+            <select class="form-select" id="choiceCountSelect">
+              <option value="5" selected>5지선다</option>
+              <option value="4">4지선다</option>
+            </select>
+          </div>
+        </div>
         <p class="sub-text" id="modeDescText"></p>
         <div class="seg-bar" id="stmtCountSeg" role="group" aria-label="개수형 지문 수">
           <button type="button" class="seg-btn active" data-count-pick="8">8지문</button>
@@ -3103,6 +3128,8 @@
       mode: "auto",
       stmtCount: 8,
       batchCount: 1,
+      qtype: "auto",
+      choiceCount: 5,
       focusKeyword: "",
       drawerLayoutMode: "split-top",
       viewerSubMode: "pdf",
@@ -3157,23 +3184,23 @@
       return [...s];
     }
 
-    function isNonQuizArticle(a) {
-      if (!a) return true;
-      if (a.sourceRole === "textbook") return true;
-      const label = `${a.chapterLabel || ""} ${a.ref || ""}`;
-      if (/부칙/.test(label)) return true;
-      if (/\((시행일|경과조치|적용례|다른 법령의 개정|다른 법령과의 관계)\)/.test(label)) return true;
-      const t = (a.text || "").trim();
-      if (/^(이 (법|영|규칙|정관|규정)은|제\d+조\(시행일\))[^.]{0,80}부터 시행한다/.test(t)) return true;
-      if (/^이 (법|영|규칙|정관|규정)은 공포한 날부터 시행한다/.test(t)) return true;
-      return false;
+    function isQuizEligibleArticle(a) {
+      if (!a || a.sourceRole === "textbook") return false;
+      if (a.chapter === "sup") return false;
+      const ref = String(a.ref || "");
+      if (/부칙|시행일|경과조치|적용례|3단비교/.test(ref)) return false;
+      const t = String(a.text || "").trim();
+      if (t.length < 40) return false;
+      if (/^부칙/.test(t)) return false;
+      return true;
     }
 
     function getQuizArticles() {
-      const list = [...BUILTIN_ARTICLES];
+      const list = [...BUILTIN_ARTICLES].filter(isQuizEligibleArticle);
+      if (Array.isArray(window.__PREVIEW_ARTICLES__)) list.push(...window.__PREVIEW_ARTICLES__.filter(isQuizEligibleArticle));
       getAllEffectiveDocs().forEach(d => {
         if (d.sourceRole === "textbook") return;
-        if (Array.isArray(d.articles)) list.push(...d.articles.filter(a => !isNonQuizArticle(a)));
+        if (Array.isArray(d.articles)) list.push(...d.articles.filter(isQuizEligibleArticle));
       });
       return list;
     }
@@ -3241,7 +3268,7 @@
             lawCount: arts.filter(a => (a.chapter || "general") === item.id).length,
             tbCount: tbDocs.reduce((acc, d) => acc + (d.articles || []).filter(a => (a.chapter || "general") === item.id).length, 0)
           }))
-          .filter(item => item.lawCount > 0 || item.tbCount > 0 || subject === "국민건강보험법")
+          .filter(item => item.id !== "sup" && (item.lawCount > 0 || item.tbCount > 0 || subject === "국민건강보험법"))
           .sort((a, b) => a.order - b.order);
 
         return [{
@@ -3336,9 +3363,10 @@
     // 7. 화면 전환 & UI 동기화 (과목↔장 동적 연동 + PDF 분할 보기)
     // ==========================================
     const MODE_OPTIONS = [
-      { id: "auto", label: "자동 정규", desc: "원문 일치형 · 매 5회차 주관식 빈칸" },
-      { id: "exact", label: "원문 일치형", desc: "개수형 5지선다 고정" },
-      { id: "blank", label: "주관식 빈칸", desc: "핵심 키워드 직접 입력" },
+      { id: "auto", label: "자동 정규", desc: "원문 일치형 중심 · 유형 혼합 · 매 5회차 주관식 빈칸 10문항" },
+      { id: "exact", label: "원문 일치형", desc: "문언 일치 여부로 판단 · 단어·조사·어미·수치 변경은 X" },
+      { id: "variant", label: "법령 변형형", desc: "법률적 정확성으로 판단 · 어순·유사어·통합 허용, 주체·요건 변경은 X" },
+      { id: "blank", label: "주관식 빈칸", desc: "회차당 10문항 · 핵심 표현 직접 입력" },
       { id: "wrong", label: "오답 복습", desc: "기존·반복 오답 중심 출제" }
     ];
 
@@ -4529,8 +4557,8 @@
       if (shown === text.trim()) return { mutated: false };
 
       const diffHtml = rule.replace === ""
-        ? `누락된 원문: <mark>${escapeHtml(rule.find.trim())}</mark> (${escapeHtml(rule.note)})`
-        : `<mark>${escapeHtml(rule.replace)}</mark> → 원문: <mark>${escapeHtml(rule.find)}</mark> (${escapeHtml(rule.note)})`;
+        ? `누락된 원문: <mark class="mark-good">${escapeHtml(rule.find.trim())}</mark> (${escapeHtml(rule.note)})`
+        : `<mark class="mark-bad">${escapeHtml(rule.replace)}</mark> → 원문: <mark class="mark-good">${escapeHtml(rule.find)}</mark> (${escapeHtml(rule.note)})`;
 
       return { mutated: true, shown, diffHtml, errorType: rule.type };
     }
@@ -4696,7 +4724,8 @@
       if (wrongPool.length > 0 && (modeLabel === "오답 복습" || Math.random() < 0.55)) {
         srcPool = wrongPool;
       }
-      const art = srcPool[Math.floor(Math.random() * srcPool.length)];
+      const art = { ...srcPool[Math.floor(Math.random() * srcPool.length)] };
+      art.text = cleanArtText(art.text);
       recordRecentUsed([art.id]);
 
       const matches = [];
@@ -4772,6 +4801,324 @@
       };
     }
 
+    // ==========================================
+    // 8-2. 출제 엔진 v2 (원문 일치형 / 법령 변형형 · 7유형)
+    // ==========================================
+    function cleanArtText(t) {
+      let x = String(t || "");
+      x = x.replace(/<개정[^>]*>/g, "").replace(/<변경[^>]*>/g, "").replace(/<신설[^>]*>/g, "");
+      x = x.replace(/\[(?:본조신설|제목개정|전문개정|본항신설)[^\]]*\]/g, "");
+      x = x.replace(/국민건강보험법(?: 시행령| 시행규칙)?\s*\n/g, "\n");
+      x = x.replace(/\[[^\]]*시행[^\]]*\]/g, "").replace(/\[(?:대통령령|보건복지부령|법률) 제\d+호[^\]]*\]/g, "");
+      x = x.replace(/보건복지부 \([^\n]*\n/g, "");
+      x = x.replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+      return x;
+    }
+    function splitSentences(t) {
+      return (t.match(/[^.。]+[.。]/g) || [t]).map(s => s.trim()).filter(s => s.length > 15);
+    }
+    function variantParaphrase(t) {
+      let x = t;
+      const pairs = [["하여야 한다", "해야 한다"], ["하여야 하며", "해야 하며"], ["인 경우에는", "인 때에는"],
+        ["에 따라", "에 의하여"], ["규정함을 목적으로 한다", "규정하는 것을 목적으로 한다"],
+        ["지체 없이", "지체하지 아니하고"], ["각 호의 어느 하나에 해당하는", "각 호 중 어느 하나에 해당하는"]];
+      let changed = false;
+      for (const [a, b] of pairs) if (x.includes(a)) { x = x.replace(a, b); changed = true; }
+      const sents = splitSentences(x);
+      if (x.length > 520 && sents.length >= 2) { x = sents.slice(0, 2).join(" "); changed = true; }
+      return { text: x, changed };
+    }
+    const SEMANTIC_TYPES = ["위임기관", "법적 주체", "의무·재량", "수치·기간", "적용 대상", "괄호·단서", "호·목 누락"];
+    function makeStatement(art, wantWrong, mode, label) {
+      const original = cleanArtText(art.text);
+      const progress = getProgress();
+      let isCorrect = true, shown = original, diffHtml = "출제 지문 = 법령 원문", errorType = "", reason = "";
+      if (wantWrong) {
+        for (let tries = 0; tries < 10; tries++) {
+          const m = tryMutate({ text: original });
+          if (!m.mutated) break;
+          if (mode === "variant" && !SEMANTIC_TYPES.some(k => (m.errorType || "").includes(k))) continue;
+          isCorrect = false; shown = m.shown; diffHtml = m.diffHtml; errorType = m.errorType; break;
+        }
+      }
+      if (isCorrect && mode === "variant") {
+        const v = variantParaphrase(original);
+        shown = v.text;
+        diffHtml = v.changed ? "표현·구성은 바꿨지만 법적 의미는 원문과 같아." : "출제 지문 = 법령 원문";
+      }
+      reason = isCorrect
+        ? (mode === "variant" ? "표현은 달라도 주체·대상·요건·효과가 원문과 같아서 O야." : "원문이랑 문언이 똑같아서 O야.")
+        : (mode === "variant" ? "주체·대상·요건·범위·효과 중 하나가 원문과 달라져서 X야. 바뀐 부분은 빨간 표시를 봐." : "원문이랑 문언이 달라서 X야. 바뀐 부분은 빨간 표시, 원문은 초록 표시를 봐.");
+      const srcDoc = art.docId ? getAllEffectiveDocs().find(d => d.id === art.docId) : null;
+      return { label, articleId: art.id, ref: art.ref, sourceRole: art.sourceRole,
+        sourceName: art.sourceName || "내장 원문", pageHint: srcDoc ? estimatePdfPage(srcDoc, art.text) : 0,
+        isReview: progress.seenIds.includes(art.id), isCorrect, shown, original, diffHtml, errorType,
+        point: art.point || "근거 조문 원문을 그대로 확인해 봐.", reason };
+    }
+    function pickArticles(pool, n, wrongFirstMode) {
+      const progress = getProgress();
+      const ded = dedupeArticles(pool).filter(a => cleanArtText(a.text).length >= 60);
+      const wrong = shuffle(ded.filter(a => progress.wrongIds.includes(a.id)));
+      const fresh = shuffle(ded.filter(a => !progress.seenIds.includes(a.id) && !progress.wrongIds.includes(a.id)));
+      const rev = shuffle(ded.filter(a => progress.seenIds.includes(a.id) && !progress.wrongIds.includes(a.id)));
+      const out = [], used = new Set();
+      const push = arr => { for (const a of arr) { if (out.length >= n) break; if (!used.has(a.id)) { used.add(a.id); out.push(a); } } };
+      if (wrongFirstMode) { push(wrong); push(fresh); push(rev); }
+      else { push(wrong.slice(0, Math.max(1, Math.round(n * 0.3)))); push(fresh); push(rev); push(wrong); }
+      recordRecentUsed(out.map(a => a.id));
+      return shuffle(out);
+    }
+    // 정확히 wrongCount개의 X 지문을 만든다 (변형 실패 시 다른 조문으로 교체)
+    function buildStatements(pool, n, wrongCount, mode, wrongFirstMode) {
+      const arts = pickArticles(pool, Math.min(pool.length, n + 12), wrongFirstMode);
+      const wrongIdx = new Set(shuffle([...Array(n).keys()]).slice(0, wrongCount));
+      const stmts = []; let ai = 0;
+      for (let i = 0; i < n; i++) {
+        let st = null;
+        while (ai < arts.length) {
+          const cand = makeStatement(arts[ai++], wrongIdx.has(i), mode, HAN[i]);
+          if (wrongIdx.has(i) && cand.isCorrect) continue; // X 실패 → 다음 조문
+          st = cand; break;
+        }
+        if (!st) return null;
+        stmts.push(st);
+      }
+      return stmts;
+    }
+    function shuffleChoices(answer, distractors, n) {
+      const uniq = [...new Set([answer, ...distractors])].slice(0, n);
+      if (uniq.length < n || !uniq.includes(answer)) return null;
+      const order = shuffle(uniq);
+      return { choices: order, answerIndex: order.indexOf(answer) };
+    }
+    function baseQ(qtype, mode, roundNum, modeLabel) {
+      return { type: "exact", qtype, mode, roundNum, subject: app.subject, chapterId: app.chapter,
+        chapterName: normalizeChapterLabel(app.chapter, "", app.subject),
+        modeLabel: modeLabel || `${mode === "variant" ? "법령 변형형" : "원문 일치형"} · ${roundNum}회차`,
+        statements: [], choices: [], answerIndex: 0, prompt: "", bodyHtml: "", hideStatements: false };
+    }
+    function createCountQuestion(pool, roundNum, mode, modeLabel) {
+      const n = Math.min(app.stmtCount || 8, 10);
+      const wrongCount = Math.max(1, Math.min(n - 1, Math.round(n * (0.3 + Math.random() * 0.4))));
+      const stmts = buildStatements(pool, n, wrongCount, mode, modeLabel === "오답 복습");
+      if (!stmts) return null;
+      const actualWrong = stmts.filter(s => !s.isCorrect).length;
+      const askWrong = Math.random() < 0.6;
+      const ans = askWrong ? actualWrong : stmts.length - actualWrong;
+      const cc = app.choiceCount || 5;
+      const vals = new Set([ans]);
+      for (let d = 1; vals.size < cc && d <= n; d++) { if (ans + d <= n) vals.add(ans + d); if (vals.size < cc && ans - d >= 0) vals.add(ans - d); }
+      const sorted = [...vals].sort((a, b) => a - b);
+      const q = baseQ("count", mode, roundNum, modeLabel);
+      q.statements = stmts; q.askWrong = askWrong; q.answerVal = ans;
+      q.prompt = `다음 중 국민건강보험법령에 관한 설명으로 ${askWrong ? "옳지 않은" : "옳은"} 것의 개수는?`;
+      q.choices = sorted.map(v => `${v}개`); q.answerIndex = sorted.indexOf(ans);
+      return q;
+    }
+    function createOxQuestion(pool, roundNum, mode, modeLabel) {
+      const cc = app.choiceCount || 5;
+      const variant = ["single-right", "single-wrong", "combo-right", "combo-wrong"][Math.floor(Math.random() * 4)];
+      const n = variant.startsWith("combo") ? 5 : cc;
+      let wrongCount;
+      if (variant === "single-right") wrongCount = n - 1;
+      else if (variant === "single-wrong") wrongCount = 1;
+      else wrongCount = 2 + Math.floor(Math.random() * (n - 3)); // 2..n-2
+      const stmts = buildStatements(pool, n, wrongCount, mode, modeLabel === "오답 복습");
+      if (!stmts) return null;
+      const q = baseQ("ox", mode, roundNum, modeLabel);
+      q.statements = stmts;
+      if (variant.startsWith("single")) {
+        const askRight = variant === "single-right";
+        const ansIdx = stmts.findIndex(s => s.isCorrect === askRight);
+        q.prompt = `다음 중 옳${askRight ? "은" : "지 않은"} 것은?`;
+        q.choices = stmts.map(s => `${s.label} 지문`);
+        q.answerIndex = ansIdx;
+      } else {
+        const askRight = variant === "combo-right";
+        const trueSet = stmts.filter(s => s.isCorrect === askRight).map(s => s.label);
+        const ans = trueSet.join(", ");
+        const distract = [];
+        for (let t = 0; t < 40 && distract.length < cc - 1; t++) {
+          const k = Math.max(1, trueSet.length + (Math.random() < 0.5 ? -1 : 1));
+          const pick = shuffle(stmts.map(s => s.label)).slice(0, Math.min(n, k)).sort((a, b) => HAN.indexOf(a) - HAN.indexOf(b)).join(", ");
+          if (pick !== ans && !distract.includes(pick)) distract.push(pick);
+        }
+        const sc = shuffleChoices(ans, distract, cc);
+        if (!sc) return null;
+        q.prompt = `다음 중 옳${askRight ? "은" : "지 않은"} 것만을 모두 고른 것은?`;
+        q.choices = sc.choices; q.answerIndex = sc.answerIndex;
+      }
+      return q;
+    }
+    function findBlanks(text, max) {
+      const hits = [], used = [];
+      const overlaps = (s, e) => used.some(([a, b]) => !(e <= a || s >= b));
+      for (const kw of BLANK_KEYWORDS) {
+        const i = text.indexOf(kw);
+        if (i !== -1 && !overlaps(i, i + kw.length)) { hits.push({ start: i, end: i + kw.length, word: kw }); used.push([i, i + kw.length]); }
+      }
+      const re = /(?<![제법\d])\d+(?:,\d{3})*(?:\.\d+)?(?:%|원|일|개월|년|세|회|명)/g; let m;
+      while ((m = re.exec(text)) !== null) {
+        if (/^(19|20)\d{2}년$/.test(m[0])) continue;
+        if (!overlaps(m.index, m.index + m[0].length)) { hits.push({ start: m.index, end: m.index + m[0].length, word: m[0] }); used.push([m.index, m.index + m[0].length]); }
+      }
+      return shuffle(hits).slice(0, max).sort((a, b) => a.start - b.start);
+    }
+    function maskText(text, blanks) {
+      let html = "", cur = 0;
+      blanks.forEach((b, i) => { html += escapeHtml(text.slice(cur, b.start)) + `<span class="blank-pill">( ${"가나다라마"[i]} )</span>`; cur = b.end; });
+      return html + escapeHtml(text.slice(cur));
+    }
+    function alterAnswer(w) {
+      const nm = w.match(/^([\d,]+(?:\.\d+)?)(%|원|일|개월|년|세|회|명)$/);
+      if (nm) { const v = parseFloat(nm[1].replace(/,/g, "")); const alt = v >= 20 ? v - 10 : v + 5; return `${alt.toLocaleString()}${nm[2]}`; }
+      const swaps = { "대통령령": "보건복지부령", "보건복지부령": "대통령령", "정관": "보건복지부령", "공단": "이사장",
+        "보건복지부장관": "공단 이사장", "직장가입자": "지역가입자", "지역가입자": "직장가입자", "피부양자": "가입자",
+        "신청": "신고", "신고": "신청", "통보": "통지", "통지": "통보", "면제": "경감", "경감": "면제" };
+      return swaps[w] || (BLANK_KEYWORDS.find(k => k !== w && Math.abs(k.length - w.length) <= 2) || "공단");
+    }
+    function createBlankComboQuestion(pool, roundNum, mode, modeLabel) {
+      const arts = pickArticles(pool, 14, false);
+      for (const art of arts) {
+        const text = cleanArtText(art.text);
+        if (text.length > 900) continue;
+        const blanks = findBlanks(text, 3);
+        if (blanks.length < 2) continue;
+        const ans = blanks.map((b, i) => `(${"가나다"[i]}) ${b.word}`).join(", ");
+        const distract = [];
+        for (let t = 0; t < 30 && distract.length < (app.choiceCount || 5) - 1; t++) {
+          const parts = blanks.map((b, i) => `(${"가나다"[i]}) ${Math.random() < 0.6 ? alterAnswer(b.word) : b.word}`).join(", ");
+          if (parts !== ans && !distract.includes(parts)) distract.push(parts);
+        }
+        const sc = shuffleChoices(ans, distract, app.choiceCount || 5);
+        if (!sc) continue;
+        const q = baseQ("blankcombo", mode, roundNum, modeLabel);
+        q.prompt = "다음 법령 원문의 빈칸 (가)~(" + "가나다"[blanks.length - 1] + ")에 들어갈 표현의 조합으로 옳은 것은?";
+        q.bodyHtml = `<div class="stmt-item"><div class="stmt-body">${maskText(text, blanks)}</div></div>`;
+        q.hideStatements = true;
+        q.statements = [makeStatement(art, false, "exact", "ㄱ")];
+        q.statements[0].reason = `빈칸 정답은 ${blanks.map(b => b.word).join(", ")}이야. 원문이랑 대조해 봐.`;
+        q.choices = sc.choices; q.answerIndex = sc.answerIndex;
+        return q;
+      }
+      return null;
+    }
+    function createBlankSumQuestion(pool, roundNum, mode, modeLabel) {
+      const arts = shuffle(dedupeArticles(pool));
+      for (const art of arts) {
+        const text = cleanArtText(art.text);
+        const byUnit = {};
+        const re = /(?<![제법\d])(\d+(?:,\d{3})*(?:\.\d+)?)(일|개월|년|명|회|세)/g; let m;
+        while ((m = re.exec(text)) !== null) {
+          if (m[2] === "년" && +m[1] >= 1900) continue;
+          (byUnit[m[2]] = byUnit[m[2]] || []).push({ start: m.index, end: m.index + m[0].length, word: m[0], val: parseFloat(m[1].replace(/,/g, "")), unit: m[2] });
+        }
+        const unit = Object.keys(byUnit).find(u => byUnit[u].length >= 2);
+        if (!unit) continue;
+        const blanks = byUnit[unit].slice(0, 3);
+        const sum = blanks.reduce((a, b) => a + b.val, 0);
+        const ans = `${sum.toLocaleString()}${unit}`;
+        const distract = [sum + 5, sum - 5, sum + 10, Math.max(1, sum - 10), sum * 2].map(v => `${v.toLocaleString()}${unit}`);
+        const sc = shuffleChoices(ans, distract, app.choiceCount || 5);
+        if (!sc) continue;
+        const q = baseQ("blanksum", mode, roundNum, modeLabel);
+        q.prompt = `다음 법령 원문의 빈칸에 들어갈 수치(${unit} 단위)의 합계는?`;
+        const exStart = Math.max(0, blanks[0].start - 160), exEnd = Math.min(text.length, blanks[blanks.length-1].end + 160);
+        const exBlanks = blanks.map(b => ({...b, start: b.start - exStart, end: b.end - exStart}));
+        q.bodyHtml = `<div class="stmt-item"><div class="stmt-body">${exStart>0?"…":""}${maskText(text.slice(exStart, exEnd), exBlanks)}${exEnd<text.length?"…":""}</div></div>`;
+        q.hideStatements = true;
+        q.statements = [makeStatement(art, false, "exact", "ㄱ")];
+        q.statements[0].reason = `빈칸 수치는 ${blanks.map(b => b.word).join(" + ")} = ${ans}이야. 직접 더해 봐.`;
+        q.choices = sc.choices; q.answerIndex = sc.answerIndex;
+        return q;
+      }
+      return null;
+    }
+    const DELEGATE_PHRASES = ["대통령령으로 정하는", "보건복지부령으로 정하는", "보건복지부장관이 정하여 고시하는",
+      "보건복지부장관이 정하는", "공단의 정관으로 정하는", "정관으로 정하는", "공단이 정하는", "이사장이 정하는",
+      "심의ㆍ의결", "심의·의결"];
+    function sentenceWith(text, phrase) {
+      const s = splitSentences(text).find(x => x.includes(phrase)) || text;
+      return s.length > 240 ? s.slice(0, 240) + "…" : s;
+    }
+    function createDelegateQuestion(pool, roundNum, mode, modeLabel) {
+      const ded = dedupeArticles(pool);
+      const targets = shuffle(DELEGATE_PHRASES.filter(p => ded.some(a => cleanArtText(a.text).includes(p))));
+      for (const phrase of targets) {
+        const right = shuffle(ded.filter(a => cleanArtText(a.text).includes(phrase)))[0];
+        const others = shuffle(ded.filter(a => a.id !== right.id && DELEGATE_PHRASES.some(p => p !== phrase && cleanArtText(a.text).includes(p)) && !cleanArtText(a.text).includes(phrase)));
+        const cc = app.choiceCount || 5;
+        if (others.length < cc - 1) continue;
+        const picked = [right, ...others.slice(0, cc - 1)];
+        const stmts = shuffle(picked).map((art, i) => {
+          const st = makeStatement(art, false, "exact", HAN[i]);
+          st.shown = sentenceWith(st.original, DELEGATE_PHRASES.find(p => st.original.includes(p)) || phrase);
+          st.isCorrect = st.original.includes(phrase);
+          st.reason = st.isCorrect ? `이 지문은 '${phrase}' 사항이라서 O야.` : `이 지문은 '${phrase}' 사항이 아니야. 위임 주체를 원문이랑 대조해 봐.`;
+          return st;
+        });
+        if (stmts.filter(s => s.isCorrect).length !== 1) continue;
+        const q = baseQ("delegate", mode, roundNum, modeLabel);
+        q.statements = stmts;
+        q.prompt = `다음 중 '${phrase}' 사항에 해당하는 것은?`;
+        q.choices = stmts.map(s => `${s.label} 지문`);
+        q.answerIndex = stmts.findIndex(s => s.isCorrect);
+        return q;
+      }
+      return null;
+    }
+    function createCaseQuestion(pool, roundNum, mode, modeLabel) {
+      const arts = shuffle(dedupeArticles(pool));
+      for (const art of arts) {
+        const text = cleanArtText(art.text);
+        const dm = text.match(/(\d+)일 이내/);
+        const pm = text.match(/(\d+(?:\.\d+)?)%/);
+        const q = baseQ("case", mode, roundNum, modeLabel);
+        q.hideStatements = true;
+        q.statements = [makeStatement(art, false, "exact", "ㄱ")];
+        if (dm && Math.random() < 0.6) {
+          const days = +dm[1];
+          const base = new Date(2026, 2, 2);
+          const fmt = d => `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`;
+          const ansDate = new Date(base); ansDate.setDate(ansDate.getDate() + days);
+          const ans = fmt(ansDate);
+          const distract = [-2, -1, 1, 7].map(off => { const d = new Date(ansDate); d.setDate(d.getDate() + off); return fmt(d); });
+          const sc = shuffleChoices(ans, distract, app.choiceCount || 5);
+          if (!sc) continue;
+          q.prompt = `사례: 2026년 3월 2일에 아래 규정의 사유가 발생했어. 발생일 다음 날부터 세는 것으로 할 때, 규정에 따른 기한의 마지막 날은?`;
+          q.bodyHtml = `<div class="stmt-item"><div class="stmt-body">${escapeHtml(sentenceWith(text, dm[0]))}</div></div>`;
+          q.statements[0].reason = `규정상 기한은 ${days}일 이내야. 3월 2일 다음 날부터 ${days}일을 세면 ${ans}이 마지막 날이야.`;
+          q.choices = sc.choices; q.answerIndex = sc.answerIndex;
+          return q;
+        }
+        if (pm) {
+          const rate = parseFloat(pm[1]);
+          if (rate <= 0 || rate > 100) continue;
+          const amount = 200000, ansVal = Math.round(amount * rate / 100);
+          const ans = `${ansVal.toLocaleString()}원`;
+          const distract = [ansVal + 10000, Math.max(0, ansVal - 10000), ansVal * 2, Math.round(amount * (rate + 10) / 100)].map(v => `${v.toLocaleString()}원`);
+          const sc = shuffleChoices(ans, distract, app.choiceCount || 5);
+          if (!sc) continue;
+          q.prompt = `사례: 아래 규정의 비율을 200,000원에 적용하면 해당 금액은 얼마야?`;
+          q.bodyHtml = `<div class="stmt-item"><div class="stmt-body">${escapeHtml(sentenceWith(text, pm[0]))}</div></div>`;
+          q.statements[0].reason = `규정상 비율은 ${rate}%야. 200,000원 × ${rate}% = ${ans}이야.`;
+          q.choices = sc.choices; q.answerIndex = sc.answerIndex;
+          return q;
+        }
+      }
+      return null;
+    }
+    function createMcQuestion(pool, roundNum, mode, qtype, modeLabel) {
+      const makers = { count: createCountQuestion, ox: createOxQuestion, blankcombo: createBlankComboQuestion,
+        blanksum: createBlankSumQuestion, delegate: createDelegateQuestion, case: createCaseQuestion };
+      if (qtype !== "auto" && makers[qtype]) {
+        return makers[qtype](pool, roundNum, mode, modeLabel) || createCountQuestion(pool, roundNum, mode, modeLabel);
+      }
+      const weighted = ["count", "count", "count", "count", "ox", "ox", "blankcombo", "blankcombo", "blanksum", "delegate", "delegate", "case"];
+      const pick = weighted[Math.floor(Math.random() * weighted.length)];
+      return makers[pick](pool, roundNum, mode, modeLabel) || createCountQuestion(pool, roundNum, mode, modeLabel);
+    }
+
     function generateProblems(count = 1) {
       const pool = getPoolForCurrentSelection();
       const progress = getProgress();
@@ -4799,31 +5146,23 @@
       }
 
       const startIdx = app.history.length;
-      const n = Math.max(1, Math.min(20, count));
+      const wantBlankSet = app.mode === "blank" || app.qtype === "blank" || (app.mode === "auto" && (baseRound + 1) % 5 === 0);
+      const n = wantBlankSet ? 10 : Math.max(1, Math.min(20, count));
+      const setId = wantBlankSet ? `blankset-${Date.now()}` : null;
 
       for (let k = 0; k < n; k++) {
         const nextRound = baseRound + k + 1;
-        let targetType = app.mode;
-        let modeLabel = "";
-        if (app.mode === "auto") {
-          targetType = (nextRound % 5 === 0) ? "blank" : "exact";
-        } else if (app.mode === "wrong") {
-          modeLabel = "오답 복습";
-          targetType = "exact";
+        let q;
+        if (wantBlankSet) {
+          q = createBlankQuestion(pool, nextRound, `주관식 빈칸형 ${k + 1}/10`);
+          q.setId = setId; q.setIndex = k + 1; q.setTotal = 10;
+        } else {
+          const mode = app.mode === "variant" ? "variant" : "exact";
+          const modeLabel = app.mode === "wrong" ? "오답 복습" : "";
+          q = createMcQuestion(pool, nextRound, mode, app.qtype || "auto", modeLabel);
+          if (!q) q = createExactQuestion(pool, nextRound, modeLabel);
         }
-
-        const q = targetType === "blank"
-          ? createBlankQuestion(pool, nextRound, modeLabel)
-          : createExactQuestion(pool, nextRound, modeLabel);
-
-        app.history.push({
-          q,
-          userOx: {},
-          userChoice: null,
-          userText: "",
-          submitted: false,
-          grade: null
-        });
+        app.history.push({ q, userOx: {}, userChoice: null, userText: "", submitted: false, grade: null });
       }
 
       app.historyIdx = startIdx;
@@ -5002,8 +5341,8 @@
               <div class="stmt-top">
                 <span class="stmt-label">${st.label}${roleBadge}</span>
                 <div class="ox-group">
-                  <button type="button" class="${oCls}" data-ox-label="${st.label}" data-ox-val="true" ${dis}>O 일치</button>
-                  <button type="button" class="${xCls}" data-ox-label="${st.label}" data-ox-val="false" ${dis}>X 불일치</button>
+                  <button type="button" class="${oCls}" data-ox-label="${st.label}" data-ox-val="true" ${dis}>${q.mode === "variant" ? "O 옳음" : "O 일치"}</button>
+                  <button type="button" class="${xCls}" data-ox-label="${st.label}" data-ox-val="false" ${dis}>${q.mode === "variant" ? "X 틀림" : "X 불일치"}</button>
                 </div>
               </div>
               <div class="stmt-body">${escapeHtml(normalizePdfLineBreaks(st.shown))}</div>
@@ -5033,16 +5372,17 @@
         quizBody.innerHTML = `
           <div class="q-title">${escapeHtml(normalizePdfLineBreaks(q.prompt))}</div>
           <div class="q-guide">
-            지문별 O / X를 체크하고 아래 개수를 탭하세요${countNote}${fbNote}
+            ${q.hideStatements ? "아래 원문·사례를 보고 정답을 탭해 봐." : "지문별 O / X를 체크하고 아래 정답을 탭해 봐."}${countNote}${fbNote}
           </div>
-          <div class="stmt-list">${stmtsHtml}</div>
-          <div class="choice-card-head">정답 개수 선택</div>
+          ${q.bodyHtml || ""}
+          ${q.hideStatements ? "" : `<div class="stmt-list">${stmtsHtml}</div>`}
+          <div class="choice-card-head">정답 선택</div>
           <div class="opt-list">${optsHtml}</div>
         `;
         document.getElementById("answerCardTitle").textContent = "메모 (선택)";
         answerInput.placeholder = "헷갈리는 표현이나 판단 메모를 적어보세요";
         answerInput.rows = 2;
-        answerHint.textContent = "채점은 위 O/X와 선택한 개수로 자동 진행됩니다.";
+        answerHint.textContent = q.hideStatements ? "채점은 선택한 정답으로 자동 진행돼." : "채점은 위 O/X와 선택한 정답으로 자동 진행돼. 객관식 정오와 지문 정답률은 따로 나와.";
 
         quizBody.querySelectorAll("[data-ox-label]").forEach(btn => {
           btn.addEventListener("click", () => {
@@ -5110,7 +5450,7 @@
       entry.userText = document.getElementById("answerInput").value;
 
       if (q.type === "exact" && entry.userChoice === null) {
-        if (!confirm("정답 개수 보기를 선택하지 않았습니다. 그대로 채점할까요?")) return;
+        if (!confirm("정답 보기를 선택하지 않았습니다. 그대로 채점할까요?")) return;
       }
       if (q.type === "blank" && !entry.userText.trim()) {
         if (!confirm("'나의 답'에 작성된 내용이 없습니다. 그대로 채점할까요?")) return;
@@ -5126,6 +5466,7 @@
         let newCount = 0, newOk = 0, revCount = 0, revOk = 0, recovered = 0;
 
         const rows = q.statements.map(st => {
+          if (q.hideStatements) return { st, pick: undefined, isJudgeOk: finalCorrect };
           const pick = entry.userOx[st.label];
           const isJudgeOk = pick === st.isCorrect;
           if (isJudgeOk) stmtCorrectCount++;
@@ -5147,16 +5488,15 @@
           return { st, pick, isJudgeOk };
         });
 
-        const stmtRate = Math.round((stmtCorrectCount / q.statements.length) * 100);
+        const stmtRate = q.hideStatements ? null : Math.round((stmtCorrectCount / q.statements.length) * 100);
         progress.exactRounds += 1;
         if (finalCorrect) progress.exactCorrect += 1;
-        progress.stmtTotal += q.statements.length;
-        progress.stmtCorrect += stmtCorrectCount;
+        if (!q.hideStatements) { progress.stmtTotal += q.statements.length; progress.stmtCorrect += stmtCorrectCount; }
         progress.recentLog.push({
           round: q.roundNum,
           mode: q.modeLabel.includes("오답") ? "오답 복습" : "객관식(원문일치)",
           chapter: `${q.subject} · ${q.chapterName}`,
-          score: `${stmtRate}% (${stmtCorrectCount}/${q.statements.length})`
+          score: q.hideStatements ? (finalCorrect ? "정답" : "오답") : `${stmtRate}% (${stmtCorrectCount}/${q.statements.length})`
         });
         saveProgress(progress);
 
@@ -5174,7 +5514,7 @@
         let exactCount = 0;
         const details = q.answers.map((ans, idx) => {
           const userVal = submittedArr[idx] || "";
-          const exactOk = userVal === ans;
+          const exactOk = userVal.replace(/\s+/g, "") === ans.replace(/\s+/g, "");
           const spaceOnlyDiff = !exactOk && userVal.replace(/\s+/g, "") === ans.replace(/\s+/g, "");
           if (exactOk) exactCount++;
           return { label: CIRCLED[idx], expected: ans, submitted: userVal, exactOk, spaceOnlyDiff };
@@ -5221,12 +5561,12 @@
         const userAns = entry.userChoice === null ? "미선택" : `${CIRCLED[entry.userChoice]} ${q.choices[entry.userChoice]}`;
         const realAns = `${CIRCLED[q.answerIndex]} ${q.choices[q.answerIndex]}`;
 
-        document.getElementById("resultHeadline").textContent = grade.finalCorrect ? "정답이에요 🎉" : "다시 확인해볼까요";
+        document.getElementById("resultHeadline").textContent = grade.finalCorrect ? "정답이야 🎉" : "틀렸어, 해설 봐봐";
         summaryGrid.innerHTML = `
           <div class="summary-item"><div class="s-label">제출 답안</div><div class="s-val">${userAns}</div></div>
           <div class="summary-item"><div class="s-label">실제 정답</div><div class="s-val">${realAns}</div></div>
           <div class="summary-item"><div class="s-label">문항 최종 정오</div><div class="s-val">${grade.finalCorrect ? "정답" : "오답"}</div></div>
-          <div class="summary-item"><div class="s-label">지문 단위 정답률</div><div class="s-val">${grade.stmtRate}% (${grade.stmtCorrectCount}/${q.statements.length})</div></div>
+          <div class="summary-item"><div class="s-label">지문 단위 정답률</div><div class="s-val">${grade.stmtRate === null ? "해당 없음" : `${grade.stmtRate}% (${grade.stmtCorrectCount}/${q.statements.length})`}</div></div>
         `;
         subnote.textContent = `신규 진도 정답률: ${grade.newText} · 누적 복습 정답률: ${grade.revText} · 반복 오답 개선: ${grade.recovered}건`;
 
@@ -5253,7 +5593,7 @@
                 <span class="badge ${r.st.sourceRole === "regulation" ? "badge-info" : "badge-muted"}">${escapeHtml(r.st.sourceName)}</span>${r.st.pageHint ? ` <span class="badge badge-muted">약 ${r.st.pageHint}쪽</span>` : ""}
               </strong>
               <span class="${r.isJudgeOk ? "tag-ok" : "tag-err"}">
-                지문 자체: ${r.st.isCorrect ? "일치(O)" : "불일치(X)"} / 내 판단: ${r.isJudgeOk ? "정답" : "오답"}
+                지문 자체: ${r.st.isCorrect ? "O" : "X"}${q.hideStatements ? "" : ` / 내 판단: ${r.isJudgeOk ? "정답" : "오답"}`}${!r.isJudgeOk && !q.hideStatements ? " ★" : ""}
               </span>
             </div>
             <div class="exp-block">
@@ -5268,6 +5608,7 @@
             <div class="exp-meta">
               <div><strong>• 변경·누락 포인트:</strong> ${r.st.diffHtml}</div>
               ${r.st.errorType ? `<div><strong>• 함정 유형:</strong> ${escapeHtml(r.st.errorType)}</div>` : ""}
+              <div><strong>• 판단 이유:</strong> ${escapeHtml(r.st.reason || "")}</div>
               <div><strong>• 핵심 암기 포인트:</strong> ${escapeHtml(r.st.point)}</div>
             </div>
           </div>
@@ -5280,7 +5621,14 @@
           <div class="summary-item"><div class="s-label">출제 유형</div><div class="s-val">주관식 빈칸</div></div>
           <div class="summary-item"><div class="s-label">관련 조문</div><div class="s-val" style="font-size:0.8rem;">${escapeHtml(q.ref)}</div></div>
         `;
-        subnote.textContent = "주관식 성적은 객관식 원문 일치형과 별도로 관리됩니다.";
+        subnote.textContent = (() => {
+          if (!q.setId) return "주관식 성적은 객관식과 별도로 관리돼.";
+          const setEntries = app.history.filter(h => h.q.setId === q.setId && h.submitted && h.grade);
+          const fullOk = setEntries.filter(h => h.grade.allOk).length;
+          const totBlanks = setEntries.reduce((a, h) => a + h.q.answers.length, 0);
+          const okBlanks = setEntries.reduce((a, h) => a + h.grade.exactCount, 0);
+          return `주관식 세트 진행: ${setEntries.length}/${q.setTotal}문항 채점 · 문항별 완전 정답률 ${setEntries.length ? Math.round(fullOk / setEntries.length * 100) : 0}% (${fullOk}/${setEntries.length}) · 빈칸별 정답률 ${totBlanks ? Math.round(okBlanks / totBlanks * 100) : 0}% (${okBlanks}/${totBlanks})`;
+        })();
 
         tableBody.innerHTML = grade.details.map(d => `
           <tr>
@@ -5624,6 +5972,8 @@
 
       document.getElementById("startQuizBtn").addEventListener("click", () => {
         app.mode = document.getElementById("modeSelect").value;
+        app.qtype = document.getElementById("qtypeSelect")?.value || "auto";
+        app.choiceCount = parseInt(document.getElementById("choiceCountSelect")?.value, 10) || 5;
         app.stmtCount = parseInt(document.getElementById("stmtCountSelect").value, 10) || 8;
         app.focusKeyword = (document.getElementById("chapterKeywordInput")?.value || "").trim();
         showScreen("screenQuiz");
