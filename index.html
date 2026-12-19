@@ -3157,11 +3157,23 @@
       return [...s];
     }
 
+    function isNonQuizArticle(a) {
+      if (!a) return true;
+      if (a.sourceRole === "textbook") return true;
+      const label = `${a.chapterLabel || ""} ${a.ref || ""}`;
+      if (/부칙/.test(label)) return true;
+      if (/\((시행일|경과조치|적용례|다른 법령의 개정|다른 법령과의 관계)\)/.test(label)) return true;
+      const t = (a.text || "").trim();
+      if (/^(이 (법|영|규칙|정관|규정)은|제\d+조\(시행일\))[^.]{0,80}부터 시행한다/.test(t)) return true;
+      if (/^이 (법|영|규칙|정관|규정)은 공포한 날부터 시행한다/.test(t)) return true;
+      return false;
+    }
+
     function getQuizArticles() {
       const list = [...BUILTIN_ARTICLES];
       getAllEffectiveDocs().forEach(d => {
         if (d.sourceRole === "textbook") return;
-        if (Array.isArray(d.articles)) list.push(...d.articles);
+        if (Array.isArray(d.articles)) list.push(...d.articles.filter(a => !isNonQuizArticle(a)));
       });
       return list;
     }
