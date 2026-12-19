@@ -3192,6 +3192,8 @@
       const t = String(a.text || "").trim();
       if (t.length < 40) return false;
       if (/^부칙/.test(t)) return false;
+      // 완전한 항 단위(도입부+호 목록)가 하나도 없는 청크는 출제 풀에서 제외
+      if (!articleHasCompleteUnit(a)) return false;
       return true;
     }
 
@@ -4655,13 +4657,14 @@
       const statements = ordered.map((art, i) => {
         const isReview = progress.seenIds.includes(art.id);
         let isCorrect = true;
-        let shown = art.text;
+        const unitText = pickStatementUnit(art) || cleanArtText(art.text);
+        let shown = unitText;
         let diffHtml = "출제 보기 = 법령 원문";
         let errorType = "";
 
         if (mutateSet.has(i)) {
-          const m = tryMutate(art);
-          if (m.mutated) {
+          const m = tryMutate({ text: unitText });
+          if (m.mutated && !isIncompleteStatement(m.shown)) {
             isCorrect = false;
             shown = m.shown;
             diffHtml = m.diffHtml;
@@ -4682,7 +4685,7 @@
           isReview,
           isCorrect,
           shown,
-          original: art.text,
+          original: unitText,
           diffHtml,
           errorType,
           point: art.point
@@ -4725,7 +4728,7 @@
         srcPool = wrongPool;
       }
       const art = { ...srcPool[Math.floor(Math.random() * srcPool.length)] };
-      art.text = cleanArtText(art.text);
+      art.text = pickStatementUnit(art) || cleanArtText(art.text);
       recordRecentUsed([art.id]);
 
       const matches = [];
@@ -4811,8 +4814,86 @@
       x = x.replace(/국민건강보험법(?: 시행령| 시행규칙)?\s*\n/g, "\n");
       x = x.replace(/\[[^\]]*시행[^\]]*\]/g, "").replace(/\[(?:대통령령|보건복지부령|법률) 제\d+호[^\]]*\]/g, "");
       x = x.replace(/보건복지부 \([^\n]*\n/g, "");
+      // PDF 페이지 꼬리말·문서명·다음 장 표제 제거 (지문 끝에 붙어 나오던 잡음)
+      x = x.replace(/^\s*-\s*\d+\s*-\s*$/gm, "");
+      x = x.replace(/^\s*(?:정관|직제규정|인사규정|사무관리규정)\s*$/gm, "");
+      x = x.replace(/\s*-\s*\d+\s*-\s*(?:정관|직제규정|인사규정|사무관리규정)?\s*$/g, "");
+      x = x.replace(/\s*제\d+장\s+[^\n]{1,30}\s*$/g, "");
       x = x.replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
       return x;
+    }
+
+    // --- 지문 완전성 검사 (요구사항 5.2: 본문+각 호·목 통합) ---
+    // "다음 각 호" 도입부만 있고 호 목록이 없는 지문, 중간에서 끊긴 청크,
+    // 삭제·표제·개정 이력만 있는 청크는 단독 출제 금지.
+    function hasListAfter(t, pos) {
+      const rest = t.slice(pos);
+      return /(?:^|\n)\s*\d+\.\s/.test(rest) || /(?:^|\s)1\.\s/.test(rest)
+        || /(?:^|\n)\s*[가나다라마바사아자차카타파하]\.\s/.test(rest)
+        || /(?:^|\s)가\.\s/.test(rest);
+    }
+    function isIncompleteStatement(t) {
+      const x = String(t || "").trim();
+      if (x.length < 40) return true;
+      if (/^(?:[①-⑳]\s*)?(?:삭제|생략)\b/.test(x) && x.length < 80) return true;
+      if (/^제\d+조(?:의\d+)?\([^)]*\)\s*$/.test(x)) return true; // 표제만
+      if (/^(?:<[^>]+>|\[[^\]]*\]|\s)+$/.test(x)) return true; // 개정 이력만
+      if (/^부칙/.test(x)) return true;
+      // 각 호·목 도입부가 있는데 목록이 뒤따르지 않음
+      const introRe = /다음 각 (?:호|목)|다음의 어느 하나|다음과 같다/g; // "제○조 각 호의 어느 하나" 같은 인용은 도입부가 아님
+      let m;
+      while ((m = introRe.exec(x)) !== null) {
+        if (!hasListAfter(x, m.index + m[0].length)) return true;
+      }
+      // 문장이 연결어미에서 끊김
+      if (/(?:관하여는|에 관하여|또는|및|에 따라|위하여|경우에는|때에는|이하|다음 각|어느 하나에|해당하는|정하는|말하는)\s*$/.test(x)) return true;
+      return false;
+    }
+    // 청크를 항(①②…)·조 단위로 나눠, 도입부+호 목록이 함께 있는 완전한 단위만 반환
+    const __unitsCache = new Map();
+    function completeUnits(text) {
+      const key = String(text || "");
+      if (__unitsCache.has(key)) return __unitsCache.get(key);
+      const result = completeUnitsUncached(text);
+      if (__unitsCache.size > 4000) __unitsCache.clear();
+      __unitsCache.set(key, result);
+      return result;
+    }
+    function completeUnitsUncached(text) {
+      const x = cleanArtText(text);
+      if (!x) return [];
+      const marked = x
+        .replace(/(^|\n)([ \t]*[①-⑳])/g, "$1\u0001$2")
+        .replace(/(^|\n)([ \t]*제\d+조(?:의\d+)?\()/g, "$1\u0001$2");
+      let parts = marked.split("\u0001").map(u => u.trim()).filter(Boolean);
+      // 조 표제만 있는 조각은 다음 조각 앞에 붙인다
+      const merged = [];
+      for (const u of parts) {
+        if (/^제\d+조(?:의\d+)?\([^)]*\)\s*$/.test(u) && merged.length === 0) { merged.push(u); continue; }
+        if (merged.length && /^제\d+조(?:의\d+)?\([^)]*\)\s*$/.test(merged[merged.length - 1])) {
+          merged[merged.length - 1] += " " + u; continue;
+        }
+        merged.push(u);
+      }
+      parts = merged;
+      const units = parts.filter(u => u.length >= 40 && u.length <= 1200 && !isIncompleteStatement(u));
+      if (!units.length && x.length <= 1200 && !isIncompleteStatement(x)) return [x];
+      return units;
+    }
+    function pickStatementUnit(art, phrase) {
+      const units = completeUnits(art && art.text);
+      if (!units.length) return null;
+      if (phrase) {
+        const hit = units.filter(u => u.includes(phrase));
+        if (hit.length) return hit[Math.floor(Math.random() * hit.length)];
+        return null;
+      }
+      const sized = units.filter(u => u.length >= 60);
+      const pool = sized.length ? sized : units;
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
+    function articleHasCompleteUnit(a) {
+      return !!a && completeUnits(a.text).length > 0;
     }
     function splitSentences(t) {
       return (t.match(/[^.。]+[.。]/g) || [t]).map(s => s.trim()).filter(s => s.length > 15);
@@ -4824,19 +4905,20 @@
         ["지체 없이", "지체하지 아니하고"], ["각 호의 어느 하나에 해당하는", "각 호 중 어느 하나에 해당하는"]];
       let changed = false;
       for (const [a, b] of pairs) if (x.includes(a)) { x = x.replace(a, b); changed = true; }
-      const sents = splitSentences(x);
-      if (x.length > 520 && sents.length >= 2) { x = sents.slice(0, 2).join(" "); changed = true; }
+      // 긴 지문도 앞부분만 자르지 않는다 — 호 목록이 떨어져 나가 판단 불가 지문이 됨
       return { text: x, changed };
     }
     const SEMANTIC_TYPES = ["위임기관", "법적 주체", "의무·재량", "수치·기간", "적용 대상", "괄호·단서", "호·목 누락"];
-    function makeStatement(art, wantWrong, mode, label) {
-      const original = cleanArtText(art.text);
+    function makeStatement(art, wantWrong, mode, label, phrase) {
+      const original = pickStatementUnit(art, phrase);
+      if (!original) return null;
       const progress = getProgress();
       let isCorrect = true, shown = original, diffHtml = "출제 지문 = 법령 원문", errorType = "", reason = "";
       if (wantWrong) {
         for (let tries = 0; tries < 10; tries++) {
           const m = tryMutate({ text: original });
           if (!m.mutated) break;
+          if (isIncompleteStatement(m.shown)) continue;
           if (mode === "variant" && !SEMANTIC_TYPES.some(k => (m.errorType || "").includes(k))) continue;
           isCorrect = false; shown = m.shown; diffHtml = m.diffHtml; errorType = m.errorType; break;
         }
@@ -4857,7 +4939,7 @@
     }
     function pickArticles(pool, n, wrongFirstMode) {
       const progress = getProgress();
-      const ded = dedupeArticles(pool).filter(a => cleanArtText(a.text).length >= 60);
+      const ded = dedupeArticles(pool).filter(a => articleHasCompleteUnit(a));
       const wrong = shuffle(ded.filter(a => progress.wrongIds.includes(a.id)));
       const fresh = shuffle(ded.filter(a => !progress.seenIds.includes(a.id) && !progress.wrongIds.includes(a.id)));
       const rev = shuffle(ded.filter(a => progress.seenIds.includes(a.id) && !progress.wrongIds.includes(a.id)));
@@ -4877,6 +4959,7 @@
         let st = null;
         while (ai < arts.length) {
           const cand = makeStatement(arts[ai++], wrongIdx.has(i), mode, HAN[i]);
+          if (!cand) continue;
           if (wrongIdx.has(i) && cand.isCorrect) continue; // X 실패 → 다음 조문
           st = cand; break;
         }
@@ -4980,8 +5063,8 @@
     function createBlankComboQuestion(pool, roundNum, mode, modeLabel) {
       const arts = pickArticles(pool, 14, false);
       for (const art of arts) {
-        const text = cleanArtText(art.text);
-        if (text.length > 900) continue;
+        const text = pickStatementUnit(art);
+        if (!text || text.length > 900) continue;
         const blanks = findBlanks(text, 3);
         if (blanks.length < 2) continue;
         const ans = blanks.map((b, i) => `(${"가나다"[i]}) ${b.word}`).join(", ");
@@ -4997,6 +5080,7 @@
         q.bodyHtml = `<div class="stmt-item"><div class="stmt-body">${maskText(text, blanks)}</div></div>`;
         q.hideStatements = true;
         q.statements = [makeStatement(art, false, "exact", "ㄱ")];
+        if (!q.statements[0]) continue;
         q.statements[0].reason = `빈칸 정답은 ${blanks.map(b => b.word).join(", ")}이야. 원문이랑 대조해 봐.`;
         q.choices = sc.choices; q.answerIndex = sc.answerIndex;
         return q;
@@ -5006,7 +5090,8 @@
     function createBlankSumQuestion(pool, roundNum, mode, modeLabel) {
       const arts = shuffle(dedupeArticles(pool));
       for (const art of arts) {
-        const text = cleanArtText(art.text);
+        const text = pickStatementUnit(art);
+        if (!text || text.length > 900) continue;
         const byUnit = {};
         const re = /(?<![제법\d])(\d+(?:,\d{3})*(?:\.\d+)?)(일|개월|년|명|회|세)/g; let m;
         while ((m = re.exec(text)) !== null) {
@@ -5023,11 +5108,10 @@
         if (!sc) continue;
         const q = baseQ("blanksum", mode, roundNum, modeLabel);
         q.prompt = `다음 법령 원문의 빈칸에 들어갈 수치(${unit} 단위)의 합계는?`;
-        const exStart = Math.max(0, blanks[0].start - 160), exEnd = Math.min(text.length, blanks[blanks.length-1].end + 160);
-        const exBlanks = blanks.map(b => ({...b, start: b.start - exStart, end: b.end - exStart}));
-        q.bodyHtml = `<div class="stmt-item"><div class="stmt-body">${exStart>0?"…":""}${maskText(text.slice(exStart, exEnd), exBlanks)}${exEnd<text.length?"…":""}</div></div>`;
+        q.bodyHtml = `<div class="stmt-item"><div class="stmt-body">${maskText(text, blanks)}</div></div>`;
         q.hideStatements = true;
         q.statements = [makeStatement(art, false, "exact", "ㄱ")];
+        if (!q.statements[0]) continue;
         q.statements[0].reason = `빈칸 수치는 ${blanks.map(b => b.word).join(" + ")} = ${ans}이야. 직접 더해 봐.`;
         q.choices = sc.choices; q.answerIndex = sc.answerIndex;
         return q;
@@ -5038,26 +5122,34 @@
       "보건복지부장관이 정하는", "공단의 정관으로 정하는", "정관으로 정하는", "공단이 정하는", "이사장이 정하는",
       "심의ㆍ의결", "심의·의결"];
     function sentenceWith(text, phrase) {
-      const s = splitSentences(text).find(x => x.includes(phrase)) || text;
-      return s.length > 240 ? s.slice(0, 240) + "…" : s;
+      // 도입 문장만 떼지 않고, 호·목 목록까지 포함한 완전한 항 단위를 반환
+      const units = completeUnits(text);
+      const hit = units.find(u => u.includes(phrase));
+      if (hit) return hit;
+      const whole = cleanArtText(text);
+      return isIncompleteStatement(whole) ? "" : whole;
     }
     function createDelegateQuestion(pool, roundNum, mode, modeLabel) {
       const ded = dedupeArticles(pool);
       const targets = shuffle(DELEGATE_PHRASES.filter(p => ded.some(a => cleanArtText(a.text).includes(p))));
       for (const phrase of targets) {
-        const right = shuffle(ded.filter(a => cleanArtText(a.text).includes(phrase)))[0];
-        const others = shuffle(ded.filter(a => a.id !== right.id && DELEGATE_PHRASES.some(p => p !== phrase && cleanArtText(a.text).includes(p)) && !cleanArtText(a.text).includes(phrase)));
+        const hasUnit = (a, p) => completeUnits(a.text).some(u => u.includes(p));
+        const right = shuffle(ded.filter(a => hasUnit(a, phrase)))[0];
+        if (!right) continue;
+        const others = shuffle(ded.filter(a => a.id !== right.id && DELEGATE_PHRASES.some(p => p !== phrase && hasUnit(a, p)) && !hasUnit(a, phrase)));
         const cc = app.choiceCount || 5;
         if (others.length < cc - 1) continue;
         const picked = [right, ...others.slice(0, cc - 1)];
         const stmts = shuffle(picked).map((art, i) => {
-          const st = makeStatement(art, false, "exact", HAN[i]);
-          st.shown = sentenceWith(st.original, DELEGATE_PHRASES.find(p => st.original.includes(p)) || phrase);
+          const ownPhrase = art.id === right.id ? phrase : DELEGATE_PHRASES.find(p => p !== phrase && completeUnits(art.text).some(u => u.includes(p)));
+          const st = makeStatement(art, false, "exact", HAN[i], ownPhrase);
+          if (!st) return null;
+          st.shown = st.original;
           st.isCorrect = st.original.includes(phrase);
           st.reason = st.isCorrect ? `이 지문은 '${phrase}' 사항이라서 O야.` : `이 지문은 '${phrase}' 사항이 아니야. 위임 주체를 원문이랑 대조해 봐.`;
           return st;
         });
-        if (stmts.filter(s => s.isCorrect).length !== 1) continue;
+        if (stmts.some(s => !s) || stmts.filter(s => s.isCorrect).length !== 1) continue;
         const q = baseQ("delegate", mode, roundNum, modeLabel);
         q.statements = stmts;
         q.prompt = `다음 중 '${phrase}' 사항에 해당하는 것은?`;
@@ -5070,12 +5162,14 @@
     function createCaseQuestion(pool, roundNum, mode, modeLabel) {
       const arts = shuffle(dedupeArticles(pool));
       for (const art of arts) {
-        const text = cleanArtText(art.text);
+        const text = pickStatementUnit(art);
+        if (!text) continue;
         const dm = text.match(/(\d+)일 이내/);
         const pm = text.match(/(\d+(?:\.\d+)?)%/);
         const q = baseQ("case", mode, roundNum, modeLabel);
         q.hideStatements = true;
         q.statements = [makeStatement(art, false, "exact", "ㄱ")];
+        if (!q.statements[0]) continue;
         if (dm && Math.random() < 0.6) {
           const days = +dm[1];
           const base = new Date(2026, 2, 2);
@@ -5086,7 +5180,7 @@
           const sc = shuffleChoices(ans, distract, app.choiceCount || 5);
           if (!sc) continue;
           q.prompt = `사례: 2026년 3월 2일에 아래 규정의 사유가 발생했어. 발생일 다음 날부터 세는 것으로 할 때, 규정에 따른 기한의 마지막 날은?`;
-          q.bodyHtml = `<div class="stmt-item"><div class="stmt-body">${escapeHtml(sentenceWith(text, dm[0]))}</div></div>`;
+          q.bodyHtml = `<div class="stmt-item"><div class="stmt-body">${escapeHtml(text)}</div></div>`;
           q.statements[0].reason = `규정상 기한은 ${days}일 이내야. 3월 2일 다음 날부터 ${days}일을 세면 ${ans}이 마지막 날이야.`;
           q.choices = sc.choices; q.answerIndex = sc.answerIndex;
           return q;
@@ -5100,7 +5194,7 @@
           const sc = shuffleChoices(ans, distract, app.choiceCount || 5);
           if (!sc) continue;
           q.prompt = `사례: 아래 규정의 비율을 200,000원에 적용하면 해당 금액은 얼마야?`;
-          q.bodyHtml = `<div class="stmt-item"><div class="stmt-body">${escapeHtml(sentenceWith(text, pm[0]))}</div></div>`;
+          q.bodyHtml = `<div class="stmt-item"><div class="stmt-body">${escapeHtml(text)}</div></div>`;
           q.statements[0].reason = `규정상 비율은 ${rate}%야. 200,000원 × ${rate}% = ${ans}이야.`;
           q.choices = sc.choices; q.answerIndex = sc.answerIndex;
           return q;
