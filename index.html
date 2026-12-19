@@ -1688,16 +1688,6 @@
       </div>
 
       <div class="card">
-        <div class="card-title">범위 선택</div>
-        <div class="chapter-grid" id="chapterGrid"></div>
-      </div>
-
-      <div class="card" id="sourceFilterWrap" style="display:none;">
-        <div class="card-title">포함할 원문 소스</div>
-        <div class="source-filter" id="sourceFilterChips"></div>
-      </div>
-
-      <div class="card">
         <div class="card-title">출제 방식</div>
         <label for="modeSelect" class="sr-only">출제 방식 선택</label>
         <select id="modeSelect" style="display:none;" aria-hidden="true">
@@ -1726,6 +1716,11 @@
         </div>
         <label for="chapterKeywordInput" class="sub-text" style="display:block; margin-top:12px; font-weight:700; color:var(--text-sub);">키워드 집중 출제 (선택)</label>
         <input type="text" class="form-input" id="chapterKeywordInput" placeholder="예: 요양급여, 본인부담, 제41조 (비워두면 전체)" style="width:100%; margin-top:6px;" />
+      </div>
+
+      <div class="card">
+        <div class="card-title">범위 선택</div>
+        <div class="chapter-grid" id="chapterGrid"></div>
       </div>
 
       <details class="paste-box" id="pasteDetails">
@@ -1757,6 +1752,12 @@
           </div>
         </div>
       </details>
+
+      <div class="card" id="sourceFilterWrap" style="display:none;">
+        <div class="card-title">포함할 원문 소스</div>
+        <div class="source-filter" id="sourceFilterChips"></div>
+      </div>
+
 
       <div class="bottom-cta">
         <div class="bottom-cta-inner">
