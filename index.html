@@ -953,6 +953,7 @@
       margin-bottom: 4px;
     }
     mark.mark-bad { background:#fbdada; color:#b71c1c; font-weight:800; }
+    .diff-hit { padding:0 3px; border-radius:4px; box-shadow:0 0 0 1.5px currentColor; }
     mark.mark-good { background:#d6f2e2; color:#0b6b3a; font-weight:800; }
     mark {
       background: var(--mark-bg);
@@ -5641,6 +5642,25 @@
       document.getElementById("resultSection").scrollIntoView({ behavior: "smooth" });
     }
 
+
+    // 해설에서 변경·누락 지점을 지문/원문 본문 안에 직접 표시
+    function highlightDiffPair(shown, original) {
+      const a = String(shown || ""), b = String(original || "");
+      if (a === b) return { shownHtml: escapeHtml(a), originalHtml: escapeHtml(b) };
+      let p = 0;
+      while (p < a.length && p < b.length && a[p] === b[p]) p++;
+      let sa = a.length, sb = b.length;
+      while (sa > p && sb > p && a[sa - 1] === b[sb - 1]) { sa--; sb--; }
+      const aMid = a.slice(p, sa), bMid = b.slice(p, sb);
+      const shownHtml = escapeHtml(a.slice(0, p))
+        + (aMid ? `<mark class="mark-bad diff-hit">${escapeHtml(aMid)}</mark>` : `<mark class="mark-bad diff-hit" title="원문에 있던 내용이 빠진 자리">⌫누락</mark>`)
+        + escapeHtml(a.slice(sa));
+      const originalHtml = escapeHtml(b.slice(0, p))
+        + (bMid ? `<mark class="mark-good diff-hit">${escapeHtml(bMid)}</mark>` : `<mark class="mark-good diff-hit" title="지문에 없던 내용이 추가된 자리">＋추가</mark>`)
+        + escapeHtml(b.slice(sb));
+      return { shownHtml, originalHtml };
+    }
+
     function renderResultSection(entry) {
       const { q, grade } = entry;
       const summaryGrid = document.getElementById("summaryGrid");
@@ -5690,15 +5710,16 @@
                 지문 자체: ${r.st.isCorrect ? "O" : "X"}${q.hideStatements ? "" : ` / 내 판단: ${r.isJudgeOk ? "정답" : "오답"}`}${!r.isJudgeOk && !q.hideStatements ? " ★" : ""}
               </span>
             </div>
+            ${(() => { const dh = r.st.isCorrect ? null : highlightDiffPair(r.st.shown, r.st.original); return `
             <div class="exp-block">
               <strong>1. 출제 당시 지문 전문</strong>
-              ${escapeHtml(r.st.shown)}
+              ${dh ? dh.shownHtml : escapeHtml(r.st.shown)}
             </div>
             ${r.st.isCorrect ? `
               <div class="exp-block"><strong>2. 법령 원문 대조</strong>출제 보기 = 법령 원문</div>
             ` : `
-              <div class="exp-block"><strong>2. 원문 전문</strong>${escapeHtml(r.st.original)}</div>
-            `}
+              <div class="exp-block"><strong>2. 원문 전문</strong>${dh.originalHtml}</div>
+            `}`; })()}
             <div class="exp-meta">
               <div><strong>• 변경·누락 포인트:</strong> ${r.st.diffHtml}</div>
               ${r.st.errorType ? `<div><strong>• 함정 유형:</strong> ${escapeHtml(r.st.errorType)}</div>` : ""}
