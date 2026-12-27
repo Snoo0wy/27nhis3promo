@@ -43,7 +43,9 @@ function joinPdfLines(t){
  }
  return out.join("\n");
 }
-const clean=t=>joinPdfLines(t).replace(/<(개정|신설|변경)[^>]*>?|\[(본조신설|전문개정|제목개정|본항신설)[^\]]*\]/g,"").replace(/「\s+/g,"「").replace(/\s+」/g,"」").replace(/^\s*-\s*\d+\s*-\s*$/gm,"").replace(/(따) (른|라)|한 다(?=[\s.,]|$)|경 우|다 음|의 료|은 행|기 관|의 하|관 한|위 한|대 한|해 당|의료 기관|정 한|본 다/g,(m,a,b)=>a?a+b:m.replace(" ","")).replace(/[ \t]{2,}/g," ").trim();
+const COMPOUNDS="국민건강보험공단 국민건강보험 건강보험 보험료 지역가입자 직장가입자 피부양자 요양급여비용 요양급여 요양기관 보건복지부장관 보건복지부령 보건복지부 심사평가원 대통령령 사업장 가입자 본인일부부담금 본인부담 보험급여 건강검진 업무정지 과징금 자격취득 자격상실 보수월액 소득월액 재산보험료 부과점수 요양비 장애인보장구 임신출산 진료비 본인부담상한액 분할납부 체납처분 독촉장 납부기한 이의신청 심판청구 행정소송 부당이득 징수금 결손처분 소멸시효 장기요양보험 노인장기요양 의료급여 수급권자 차상위계층 희귀질환 중증질환 산정특례 선별급여 비급여 급여비용 심사청구 적정성평가 현지조사 자료제출 보고명령 시정명령 과태료 벌칙 양벌규정 시행령 시행규칙 정관 직제규정 인사규정 사무관리규정 이사장 이사회 위원회 퇴직금 복무 징계 해임 파면 정직 감봉 견책 승진 전보 휴직 복직 면직".split(" ");
+const fixSpacing=t=>{for(const w of COMPOUNDS){t=t.replace(new RegExp(w.split("").join("\\s?"),"g"),w)}return t};
+const clean=t=>fixSpacing(joinPdfLines(t).replace(/<(개정|신설|변경)[^>]*>?|\[(본조신설|전문개정|제목개정|본항신설)[^\]]*\]/g,"").replace(/「\s+/g,"「").replace(/\s+」/g,"」").replace(/^\s*-\s*\d+\s*-\s*$/gm,"").replace(/(따) (른|라)|한 다(?=[\s.,]|$)|경 우|다 음|의 료|은 행|기 관|의 하|관 한|위 한|대 한|해 당|의료 기관|정 한|본 다/g,(m,a,b)=>a?a+b:m.replace(" ","")).replace(/[ \t]{2,}/g," ").trim());
 async function load(){
  let shared=[];try{shared=(await(await fetch(location.pathname.includes("/preview/")?"../shared-library.json":"./shared-library.json")).json()).documents||[]}catch{}
  const docs=new Map([...shared,...await fromDB()].map(d=>[d.id,d]));
