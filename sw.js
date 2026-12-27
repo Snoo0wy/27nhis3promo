@@ -1,10 +1,11 @@
 // 27상nhis3급준비 Service Worker (오프라인 실행 및 홈 화면 앱 지원)
-const APP_CACHE = "nhis-27h1-app-v5";
+const APP_CACHE = "nhis-27h1-app-v6";
 const RUNTIME_CACHE = "nhis-27h1-runtime-v1";
 
 const PRECACHE_URLS = [
   "./",
   "./index.html",
+  "./flashcards.html",
   "./manifest.webmanifest",
   "./shared-library.json",
   "./icons/favicon-32.png",

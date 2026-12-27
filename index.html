@@ -1630,6 +1630,7 @@
       </div>
       <nav class="top-actions" aria-label="주요 메뉴">
         <button type="button" class="top-home-btn" id="homeBtn" title="첫 화면으로 이동" aria-label="첫 화면으로 이동"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"></path><path d="M5.5 9.5V20a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V9.5"></path><path d="M9.5 21v-6a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v6"></path></svg><span class="home-label">홈</span></button>
+        <a class="top-lib-btn" href="./flashcards.html" style="text-decoration:none;" title="법령 플래시카드로 이동"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="14" height="14" rx="2"></rect><path d="M7 6V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-1"></path></svg><span>플래시카드</span></a>
         <button type="button" class="top-lib-btn" id="openLibraryBtn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"></path></svg><span>참고자료 관리</span><span class="lib-dot" id="libCountBadge" style="display:none;">0</span></button>
       </nav>
     </div>
@@ -2339,6 +2340,23 @@
     // 2. 오답 변형 규칙 엔진 (통합 프롬프트 제5절 반영 · 전 법령 범용 확장)
     // ==========================================
     const MUTATION_RULES = [
+      // [출제 기준 6.4 보강] 수치 범위·시점·대상·수식어·위임 문구
+      ...["일","개월","년","명","원","%","세","회"].flatMap(u => [["이상","초과"],["초과","이상"],["이하","미만"],["미만","이하"]]
+        .map(([a, b]) => ({ find: `${u} ${a}`, replace: `${u} ${b}`, type: "수치·기간 혼동", note: `'${a}' → '${b}'` }))),
+      { find: "지체 없이", replace: "즉시", type: "시점 혼동", note: "'지체 없이' → '즉시'" },
+      { find: "즉시", replace: "지체 없이", type: "시점 혼동", note: "'즉시' → '지체 없이'" },
+      { find: "납부의무자", replace: "납부자", type: "용어 혼동", note: "'납부의무자' → '납부자'" },
+      { find: "체납처분비", replace: "체납액", type: "적용 대상·예외 혼동", note: "'체납처분비' → '체납액'" },
+      { find: "특별한 사유", replace: "특수한 사유", type: "용어 혼동", note: "'특별한' → '특수한'" },
+      { find: "부득이한", replace: "불가피한", type: "용어 혼동", note: "'부득이한' → '불가피한'" },
+      { find: "피부양자는", replace: "가입자는", type: "적용 대상·예외 혼동", note: "'피부양자' → '가입자'" },
+      { find: " 가입자는", replace: " 피부양자는", type: "적용 대상·예외 혼동", note: "'가입자' → '피부양자'" },
+      { find: "우선 ", replace: "", type: "수식어 누락", note: "수식어 '우선' 누락" },
+      { find: "직접 ", replace: "", type: "수식어 누락", note: "수식어 '직접' 누락" },
+      { find: "각각 ", replace: "", type: "수식어 누락", note: "수식어 '각각' 누락" },
+      { find: "보건복지부장관이 정하는", replace: "보건복지부장관이 정하여 고시하는", type: "위임기관 혼동", note: "'정하는' → '정하여 고시하는'" },
+      { find: "이전에", replace: "이후에", type: "기간 기준 혼동", note: "'이전' → '이후'" },
+      { find: "이후에", replace: "이전에", type: "기간 기준 혼동", note: "'이후' → '이전'" },
       // 위임기관 · 규범 형식
       { find: "보건복지부령으로 정하여", replace: "대통령령으로 정하여", type: "위임기관 혼동", note: "위임기관 '보건복지부령' → '대통령령'" },
       { find: "대통령령으로 정하여", replace: "보건복지부령으로 정하여", type: "위임기관 혼동", note: "위임기관 '대통령령' → '보건복지부령'" },
@@ -5007,7 +5025,7 @@
       const out = [], used = new Set(), usedRefs = new Set();
       const push = arr => { for (const a of arr) { if (out.length >= n) break; const rk = refKeyOf(a); if (!used.has(a.id) && !usedRefs.has(rk)) { used.add(a.id); usedRefs.add(rk); out.push(a); } } };
       if (wrongFirstMode) { push(wrong); push(fresh); push(rev); push(wrongAll); }
-      else { push(fresh); push(wrong.slice(0, Math.max(1, Math.round(n * 0.3)))); push(rev); push(wrong); }
+      else { const rv = [...wrong, ...rev]; push(rv.slice(0, Math.max(1, Math.round(n * 0.3)))); push(fresh); push(rv); push(wrongAll); }
       if (out.length < n) push(shuffle(ded)); // 풀이 작아 최근 제외만으로 부족할 때만 재사용
       recordRecentUsed(out.map(a => a.id), out);
       return shuffle(out);
@@ -5270,11 +5288,60 @@
       if (qtype !== "auto" && makers[qtype]) {
         return makers[qtype](pool, roundNum, mode, modeLabel) || createCountQuestion(pool, roundNum, mode, modeLabel);
       }
-      const weighted = ["count", "count", "count", "count", "ox", "ox", "blankcombo", "blankcombo", "blanksum", "delegate", "delegate", "case"];
+      const seenSet = new Set(getProgress().seenIds);
+      const allArts = getQuizArticles().filter(a => normalizeSubjectName(a.subject) === app.subject);
+      const complete = allArts.length > 0 && allArts.every(a => seenSet.has(a.id));
+      const W = complete ? { count: 8, ox: 2, blankcombo: 2, blanksum: 1, delegate: 3 } : { count: 7, ox: 1, blankcombo: 1, delegate: 1 };
+      const weighted = Object.entries(W).flatMap(([k, n]) => Array(n).fill(k));
       const pick = weighted[Math.floor(Math.random() * weighted.length)];
       return makers[pick](pool, roundNum, mode, modeLabel) || createCountQuestion(pool, roundNum, mode, modeLabel);
     }
 
+    // [출제 기준 8] 생성과 독립된 정답 재검증 (지정된 정답을 그대로 믿지 않고 지문 정오에서 다시 계산)
+    function verifyQuestion(q) {
+      try {
+        if (!q) return false;
+        const nz = x => String(x || "").replace(/\s+/g, "");
+        if (q.type === "blank") return q.answers.length > 0 && q.answers.every(a => nz(q.original).includes(nz(a)));
+        if (q.type !== "exact") return true;
+        const st = q.statements || [], ch = q.choices || [];
+        if (!st.length || !ch.length || new Set(ch).size !== ch.length) return false;
+        if (!(q.answerIndex >= 0 && q.answerIndex < ch.length)) return false;
+        for (const s of st) {
+          if (!s.original || !s.shown) return false;
+          const same = nz(s.shown) === nz(s.original);
+          if (q.mode !== "variant" && !q.hideStatements && q.qtype !== "delegate" && s.isCorrect !== same) return false;
+          if (q.qtype !== "delegate" && !s.isCorrect && same) return false;
+        }
+        const wrong = st.filter(s => !s.isCorrect).length;
+        if (!q.qtype || q.qtype === "count") {
+          const want = q.askWrong ? wrong : st.length - wrong;
+          return q.answerVal === want && ch[q.answerIndex] === `${want}개`;
+        }
+        if (q.qtype === "ox") {
+          const askRight = !/옳지 않은/.test(q.prompt);
+          if (/모두 고른/.test(q.prompt)) return ch[q.answerIndex] === st.filter(s => s.isCorrect === askRight).map(s => s.label).join(", ");
+          const hit = st.filter(s => s.isCorrect === askRight);
+          return hit.length === 1 && ch[q.answerIndex] === `${hit[0].label} 지문`;
+        }
+        if (q.qtype === "delegate") return st.filter(s => s.isCorrect).length === 1 && st[q.answerIndex].isCorrect;
+        return true;
+      } catch { return false; }
+    }
+    function stampQuestion(q, ok) {
+      if (!q) return q;
+      const st = q.statements || [];
+      if (q.mode === "variant") st.forEach(s => { s.variantGrade = s.isCorrect ? "A" : "C"; }); // B등급(논란)은 생성 단계에서 폐기
+      q.meta = {
+        id: "q-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        createdAt: new Date().toISOString(),
+        verify: ok ? "검증 통과" : "검증 실패",
+        choiceCount: (q.choices || []).length,
+        stmtCount: st.length,
+        lawVersion: [...new Set([q.sourceName, ...st.map(x => x.sourceName)].filter(Boolean))].join(", ")
+      };
+      return q;
+    }
     function generateProblems(count = 1) {
       const pool = getPoolForCurrentSelection();
       const progress = getProgress();
@@ -5315,9 +5382,13 @@
         } else {
           const mode = app.mode === "variant" ? "variant" : "exact";
           const modeLabel = app.mode === "wrong" ? "오답 복습" : "";
-          q = createMcQuestion(pool, nextRound, mode, app.qtype || "auto", modeLabel);
-          if (!q) q = createExactQuestion(pool, nextRound, modeLabel);
+          for (let t = 0; t < 5; t++) {
+            q = createMcQuestion(pool, nextRound, mode, app.qtype || "auto", modeLabel);
+            if (!q) q = createExactQuestion(pool, nextRound, modeLabel);
+            if (verifyQuestion(q)) break;
+          }
         }
+        stampQuestion(q, verifyQuestion(q));
         app.history.push({ q, userOx: {}, userChoice: null, userText: "", submitted: false, grade: null });
       }
 
