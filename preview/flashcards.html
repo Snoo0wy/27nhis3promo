@@ -77,8 +77,7 @@ function traps(t){
  swap("미만","이하");swap("이하","미만");swap("이상","초과");swap("초과","이상");
  swap("하여야 한다","할 수 있다");swap("할 수 있다","하여야 한다");
  swap("지체 없이","즉시");swap("즉시","지체 없이");
- if(!t.includes("피부양자"))swap("가입자","피부양자");if(!t.includes("가입자"))swap("피부양자","가입자");
- // 임명·지명 등 주체 교체
+  // 임명·지명 등 주체 교체
  add(/(보건복지부장관|공단의 이사장|공단 이사장|심사평가원의 원장|심사평가원장|이사장|원장)(이|가) (임명|지명|위촉|선임|해임|해촉)/g,m=>{
   const subs=["보건복지부장관","공단 이사장","심사평가원의 원장"].filter(x=>x!==m[1]&&!m[1].includes(x)&&!x.includes(m[1]));
   if(!subs.length)return null;const sub=subs[Math.floor(Math.random()*subs.length)];
@@ -88,6 +87,10 @@ function traps(t){
  // 중요 문구 누락: 위임 문구·수식어 삭제
  add(/(대통령령|보건복지부령|총리령)으로 정하는 /g,()=>"","문구누락");
  add(/(각각|우선|직접|모두|전부) /g,()=>"","문구누락");
+ // 조건 누락: 같은 사업장·업무·보수 등 병렬 조건 하나 삭제, 상당 누락
+ add(/같은 (사업장|업무|보수)(에서|에|를|을)? ?(종사하고|받는|종사하는)? ?/g,()=>"","조건누락");
+ add(/에 상당하는 /g,()=>"의 ","문구누락");
+ add(/(해당|그) (직장가입자|지역가입자|가입자|사업장|요양기관)/g,m=>m[2],"문구누락");
  // 단서(다만 ...) 문장 삭제
  add(/ ?다만,[^.]*\./g,()=>"","단서누락");
  // ~~로서 ~~한: 뒤 한정 생략
@@ -104,7 +107,7 @@ function mutate(t){
  if(!c.length)return null;
  const want=1+Math.floor(Math.random()*Math.min(4,c.length));
  const picked=[];
- for(const x of c){if(picked.length>=want)break;if(picked.some(y=>x.s<y.e&&y.s<x.e))continue;picked.push(x)}
+ for(const x of c){if(picked.length>=want)break;if(picked.some(y=>(x.s<y.e&&y.s<x.e)||(y.orig===x.orig&&y.repl===x.repl)))continue;picked.push(x)}
  picked.sort((a,b)=>a.s-b.s);
  let q="",last=0;for(const x of picked){q+=t.slice(last,x.s)+x.repl;last=x.e}q+=t.slice(last);
  return {q,picked};
