@@ -17,7 +17,7 @@ select{max-width:100%;margin:0 4px 8px 0}
 <select id="kind" aria-label="카드 종류"><option value="wrong">틀린 곳 찾기</option><option value="blank">빈칸 카드</option><option value="full">원문 카드 (조문명→원문)</option></select>
 <select id="deck" aria-label="묶음"><option value="all">전체</option><option value="new">아직 안 외운 카드</option><option value="hard">헷갈린 카드</option><option value="wrong">문제 오답 조문</option></select>
 <p id="info"></p><button id="card"></button><div id="editbox"><input id="editin" placeholder="고친 답을 쓰세요"><button id="editok">수정</button><button id="editcancel">취소</button></div><div id="edits"></div><textarea id="write" placeholder="틀린 부분을 고친 문장을 여기에 쓰세요"></textarea><div class="r"><button id="check">정답 확인</button></div><div id="ans"></div>
-<div class="r"><button id="prev">← 이전</button><button id="no">헷갈려 (1)</button><button id="skip">넘기기 (→)</button><button id="yes">외웠어 (2)</button></div>
+<div class="r"><button id="prev">← 이전</button><button id="skip">넘기기 (→)</button><button id="no">헷갈려 (1)</button><button id="yes">외웠어 (2)</button></div>
 </main><script>
 const $=i=>document.getElementById(i),J=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch{return d}};
 const KEY="nhis_flash_v1";let mem=J(KEY,{}),arts=[],deck=[],i=0,open=false;
@@ -52,6 +52,8 @@ async function load(){
    // 조문 본문 뒤에 붙은 부칙·시행일 부분은 잘라내고, 남은 본문만 카드로 사용
    let body=clean(a.text).replace(/\s*-\s*\d+\s*-\s*/g," ");
    body=body.split(/부칙\s*(?:<|\[|제\d+조|\()/)[0].trim();
+   // PDF 쪽 머리말/꼬리말 제거
+   body=body.replace(/(^|\n|\s)(국민건강보험법 시행령|국민건강보험법 시행규칙|국민건강보험법)(?=\s*(\n|$|제\d+조|[①-⑳]))/g,"$1").replace(/[ \t]{2,}/g," ").trim();
    [body].forEach((t,n)=>{t=t.trim();
     if(/부칙|부터 시행한다|공포한 날부터 시행|시행일\s*\d{4}/.test(t))return;
     // 부칙 조문이 본문 조번호로 분류된 경우(다른 규정과의 관계·시행 전 특례 등) 제외
