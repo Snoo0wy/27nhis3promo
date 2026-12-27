@@ -48,8 +48,13 @@ async function load(){
  let shared=[];try{shared=(await(await fetch("./shared-library.json")).json()).documents||[]}catch{}
  const docs=new Map([...shared,...await fromDB()].map(d=>[d.id,d]));
  for(const d of docs.values()){if(d.sourceRole==="textbook"||!Array.isArray(d.articles))continue;
-  for(const a of d.articles){if(a.chapter==="sup"||/부칙|경과조치|적용례/.test(a.ref||""))continue;
-   clean(a.text).split(/\n(?=\s*[①-⑳])/).forEach((t,n)=>{t=t.trim();if(t.length>=40&&t.length<=1200)arts.push({key:a.id+"#"+n,aid:a.id,sub:a.subject||d.subject,ch:a.chapterLabel||"기타",ref:a.ref||d.fileName,src:d.fileName,t})})}}
+  for(const a of d.articles){if(a.chapter==="sup"||a.sourceRole==="textbook"||/부칙|시행일|경과조치|적용례|다른 법령/.test(a.ref||""))continue;
+   // 조문 본문 뒤에 붙은 부칙·시행일 부분은 잘라내고, 남은 본문만 카드로 사용
+   let body=clean(a.text).replace(/\s*-\s*\d+\s*-\s*/g," ");
+   body=body.split(/부칙\s*(?:<|\[|제\d+조|\()/)[0].trim();
+   body.split(/\n(?=\s*[①-⑳])/).forEach((t,n)=>{t=t.trim();
+    if(/부칙|부터 시행한다|공포한 날부터 시행|시행일\s*\d{4}/.test(t))return;
+    if(t.length>=40&&t.length<=1200)arts.push({key:a.id+"#"+n,aid:a.id,sub:a.subject||d.subject,ch:a.chapterLabel||"기타",ref:a.ref||d.fileName,src:d.fileName,t})})}}
  fill("sub",[...new Set(arts.map(a=>a.sub))]);chapters();
 }
 function fill(id,l,all){$(id).innerHTML=(all?`<option value="">${all}</option>`:"")+l.map(x=>`<option>${esc(x)}</option>`).join("")}
