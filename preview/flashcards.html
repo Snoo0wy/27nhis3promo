@@ -8,7 +8,7 @@ body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.7 system-ui,"Appl
 main{max-width:720px;margin:0 auto;padding:16px}
 a{color:var(--p)}select,button{font:inherit;color:var(--tx);background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:8px 12px}
 select{max-width:100%;margin:0 4px 8px 0}
-#card{display:block;width:100%;box-sizing:border-box;min-height:300px;text-align:left;white-space:pre-wrap;border-radius:22px;padding:22px;cursor:pointer}
+#card{display:block;width:100%;box-sizing:border-box;min-height:300px;text-align:left;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;line-height:1.75;border-radius:22px;padding:22px;cursor:pointer}
 #card small{display:block;color:var(--mu);margin-bottom:10px}
 .b{color:var(--p);font-weight:700}.r{display:flex;gap:8px;margin-top:12px}.r button{flex:1}
 </style></head><body><main>
@@ -26,7 +26,24 @@ const BK=/대통령령|보건복지부령|보건복지부장관|이사장|공단
 function fromDB(){return new Promise(ok=>{try{const r=indexedDB.open("nhis_quiz_library_db",1);
 r.onupgradeneeded=()=>r.result.createObjectStore("documents",{keyPath:"id"});
 r.onsuccess=()=>{const q=r.result.transaction("documents").objectStore("documents").getAll();q.onsuccess=()=>ok(q.result);q.onerror=()=>ok([])};r.onerror=()=>ok([])}catch{ok([])}})}
-const clean=t=>String(t||"").replace(/<(개정|신설|변경)[^>]*>|\[(본조신설|전문개정|제목개정|본항신설)[^\]]*\]/g,"").replace(/^\s*-\s*\d+\s*-\s*$/gm,"").replace(/\n\s*\n+/g,"\n").trim();
+// PDF 강제 줄바꿈 복원: 항·호·목 시작 줄만 줄바꿈 유지, 단어 중간에서 끊긴 줄은 이어붙임
+function joinPdfLines(t){
+ const lines=String(t||"").split("\n").map(x=>x.trim());
+ const out=[];
+ for(const cur of lines){
+  if(!cur)continue;
+  if(!out.length){out.push(cur);continue}
+  const prev=out[out.length-1];
+  if(/^(?:[①-⑳]|[가-하]\.\s|\d+\.\s|제\d+조(?:의\d+)?\s*\()/.test(cur)){out.push(cur);continue}
+  const noSpace=/\d$/.test(prev)||/^\d/.test(cur)||prev.endsWith("「")||cur.startsWith("」")
+   ||/^(?:을|를|은|는|이|가|의|에|로|와|과|도|만)(?:\s|$|[,.)])/.test(cur)
+   ||/^[가-힣](?:에|을|를|은|는|이|가|의|로|와|과|도|만|서|며|고)(?:\s|$)/.test(cur)
+   ||/^(?:조|항|호)(?:제|\s|\.|,|$)/.test(cur);
+  out[out.length-1]=prev+(noSpace?"":" ")+cur;
+ }
+ return out.join("\n");
+}
+const clean=t=>joinPdfLines(t).replace(/<(개정|신설|변경)[^>]*>|\[(본조신설|전문개정|제목개정|본항신설)[^\]]*\]/g,"").replace(/「\s+/g,"「").replace(/\s+」/g,"」").replace(/^\s*-\s*\d+\s*-\s*$/gm,"").replace(/(따) (른|라)|한 다(?=[\s.,]|$)|경 우|다 음|의 료|은 행|기 관|의 하|관 한|위 한|대 한|해 당|의료 기관|정 한/g,(m,a,b)=>a?a+b:m.replace(" ","")).replace(/[ \t]{2,}/g," ").trim();
 async function load(){
  let shared=[];try{shared=(await(await fetch("./shared-library.json")).json()).documents||[]}catch{}
  const docs=new Map([...shared,...await fromDB()].map(d=>[d.id,d]));
