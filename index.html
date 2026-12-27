@@ -4542,6 +4542,7 @@
         if (isNaN(val) || val === 0) continue;
         if (unit === "년" && val >= 1900 && val <= 2100) continue;
         const before = text.slice(Math.max(0, nm.index - 4), nm.index);
+        if (unit === "명" && val === 1 && /(위원장|원장|이사장|장관|차관|대표|의장)/.test(text.slice(Math.max(0, nm.index - 12), nm.index))) continue;
         if (/\.\s*$/.test(before) && (unit === "일" || unit === "개월" || unit === "년")) continue;
 
         let alt;
@@ -4573,6 +4574,7 @@
       while ((pm = parenRe.exec(text)) !== null) {
         if (/^\(\s*(?:생략|삭제)/.test(pm[0])) continue;
         if (/^\(\d{4}\./.test(pm[0])) continue;
+        if (/대통령령으로 정하는|보건복지부령으로 정하는|정관으로 정하는/.test(pm[0])) continue;
         candidates.push({
           rule: {
             find: pm[0],
