@@ -11,7 +11,7 @@ a{color:var(--p)}select,#prev{background:#2b3446;color:#c7d2e8;border-color:#3d4
 #no{background:#40262b;color:#f3a7b3;border-color:#63333c}
 #yes{background:#1f3a2e;color:#8fe3b6;border-color:#2f5c46}
 button{font:inherit;color:var(--tx);background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:8px 12px}
-.sels{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}select{width:100%;box-sizing:border-box;font-size:16px;padding:12px 10px;border-radius:12px;border:1px solid #3d4a63}#ref{color:var(--mu);margin:12px 2px 0;font-size:14px}.homebtn{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;background:var(--sf);border:1px solid var(--bd);text-decoration:none;font-size:20px}
+.sels{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}select{width:100%;box-sizing:border-box;font-size:15px;padding:8px 10px;border-radius:12px;border:1px solid #3d4a63}#ref{color:var(--mu);margin:12px 2px 0;font-size:14px}.homebtn{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;background:var(--sf);border:1px solid var(--bd);text-decoration:none;font-size:20px}
 #card{display:block;width:100%;box-sizing:border-box;min-height:300px;text-align:left;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;line-height:1.75;height:auto;overflow:visible;padding-bottom:30px;border-radius:22px;padding:22px;cursor:pointer}
 #card small{display:block;color:var(--mu);margin-bottom:10px}
 .b{color:var(--p);font-weight:700}.bad{color:#d92d20;font-weight:700}.good{color:#067647;font-weight:700}textarea{width:100%;box-sizing:border-box;min-height:90px;font:inherit;color:var(--tx);background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-top:12px}#ans{white-space:pre-wrap;word-break:keep-all;margin-top:12px}.w{cursor:pointer;border-radius:4px}.w:hover{background:rgba(49,130,246,.15)}.w.sel{background:rgba(49,130,246,.3);text-decoration:underline}#editbox{display:none;gap:8px;position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:50;background:var(--sf);border:1px solid var(--bd);border-radius:16px;padding:10px;box-shadow:0 8px 30px rgba(0,0,0,.25)}#editbox input{flex:1;font-size:16px;color:var(--tx);background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:10px 12px}#edits{margin-top:10px;color:var(--mu)}.r{display:flex;gap:8px;margin-top:12px}.r button{flex:1}
@@ -179,7 +179,7 @@ $("check").onclick=()=>{const c=deck[i];if(!c||!curMut)return;
  let shift=0;const marks=sorted.map(x=>{const st=x.s+shift;shift+=x.repl.length-(x.e-x.s);return{st,en:st+x.repl.length,x}});
  for(const mk of marks){hq+=esc(curMut.q.slice(last,mk.st))+(mk.x.repl?`<span class="bad">${esc(mk.x.repl)}</span>`:`<span class="bad">⌫</span>`);last=mk.en}
  hq+=esc(curMut.q.slice(last));
- $("card").innerHTML=`<small>${esc(c.ref)}<br>${esc(c.src)}</small>${hq}`;
+ $("card").innerHTML=hq;
  const list=curMut.picked.map(x=>`<div>· <span class="bad">${esc(x.repl||"⌫누락")}</span> → <span class="good">${esc(x.orig)}</span> <small>(${esc(x.type)})</small></div>`).join("");
  $("ans").innerHTML="<b>틀린 곳 "+curMut.picked.length+"곳</b>"+list+"<br><b>원문</b><br>"+esc(c.t)};
 $("yes").onclick=()=>next(1);$("no").onclick=()=>next(0);$("skip").onclick=()=>next();
