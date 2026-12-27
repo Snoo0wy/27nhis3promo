@@ -16,7 +16,7 @@ select{max-width:100%;margin:0 4px 8px 0}
 <select id="sub" aria-label="과목"></select><select id="ch" aria-label="장"></select>
 <select id="kind" aria-label="카드 종류"><option value="wrong">틀린 곳 찾기</option><option value="blank">빈칸 카드</option><option value="full">원문 카드 (조문명→원문)</option></select>
 <select id="deck" aria-label="묶음"><option value="all">전체</option><option value="new">아직 안 외운 카드</option><option value="hard">헷갈린 카드</option><option value="wrong">문제 오답 조문</option></select>
-<p id="info"></p><button id="card"></button><div id="editbox"><input id="editin" placeholder="고친 답을 쓰세요"><button id="editok">수정</button><button id="editcancel">취소</button></div><div id="edits"></div><textarea id="write" placeholder="틀린 부분을 고친 문장을 여기에 쓰세요"></textarea><div class="r"><button id="check">정답 확인</button></div><div id="ans"></div>
+<p id="info"></p><div id="card" role="button" tabindex="0"></div><div id="editbox"><input id="editin" placeholder="고친 답을 쓰세요"><button id="editok">수정</button><button id="editcancel">취소</button></div><div id="edits"></div><textarea id="write" placeholder="틀린 부분을 고친 문장을 여기에 쓰세요"></textarea><div class="r"><button id="check">정답 확인</button></div><div id="ans"></div>
 <div class="r"><button id="prev">← 이전</button><button id="skip">넘기기 (→)</button><button id="no">헷갈려 (1)</button><button id="yes">외웠어 (2)</button></div>
 </main><script>
 const $=i=>document.getElementById(i),J=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch{return d}};
@@ -43,7 +43,7 @@ function joinPdfLines(t){
  }
  return out.join("\n");
 }
-const clean=t=>joinPdfLines(t).replace(/<(개정|신설|변경)[^>]*>|\[(본조신설|전문개정|제목개정|본항신설)[^\]]*\]/g,"").replace(/「\s+/g,"「").replace(/\s+」/g,"」").replace(/^\s*-\s*\d+\s*-\s*$/gm,"").replace(/(따) (른|라)|한 다(?=[\s.,]|$)|경 우|다 음|의 료|은 행|기 관|의 하|관 한|위 한|대 한|해 당|의료 기관|정 한|본 다/g,(m,a,b)=>a?a+b:m.replace(" ","")).replace(/[ \t]{2,}/g," ").trim();
+const clean=t=>joinPdfLines(t).replace(/<(개정|신설|변경)[^>]*>?|\[(본조신설|전문개정|제목개정|본항신설)[^\]]*\]/g,"").replace(/「\s+/g,"「").replace(/\s+」/g,"」").replace(/^\s*-\s*\d+\s*-\s*$/gm,"").replace(/(따) (른|라)|한 다(?=[\s.,]|$)|경 우|다 음|의 료|은 행|기 관|의 하|관 한|위 한|대 한|해 당|의료 기관|정 한|본 다/g,(m,a,b)=>a?a+b:m.replace(" ","")).replace(/[ \t]{2,}/g," ").trim();
 async function load(){
  let shared=[];try{shared=(await(await fetch(location.pathname.includes("/preview/")?"../shared-library.json":"./shared-library.json")).json()).documents||[]}catch{}
  const docs=new Map([...shared,...await fromDB()].map(d=>[d.id,d]));
@@ -163,7 +163,7 @@ $("editok").onclick=()=>{if(!selWord)return;const v=$("editin").value.trim();if(
  if(ex)ex.fix=v;else myEdits.push({el:selWord,orig:selWord.textContent,fix:v});
  $("edits").innerHTML=myEdits.map(x=>`<div>· ${esc(x.orig)} → <b>${esc(x.fix)}</b></div>`).join("");
  $("editbox").style.display="none"};
-$("editcancel").onclick=()=>{$("editbox").style.display="none"};
+$("editcancel").onclick=()=>{$("editbox").style.display="none";document.querySelectorAll(".w.sel").forEach(x=>x.classList.remove("sel"));selWord=null;$("editin").blur()};
 $("check").onclick=()=>{const c=deck[i];if(!c||!curMut)return;
  let hq="",last=0;const sorted=[...curMut.picked].sort((a,b)=>a.s-b.s);
  // 원문 기준 위치를 문제문 위치로 변환해 하이라이트
@@ -177,8 +177,10 @@ $("yes").onclick=()=>next(1);$("no").onclick=()=>next(0);$("skip").onclick=()=>n
 $("prev").onclick=()=>{if(!deck.length)return;i=(i-1+deck.length)%deck.length;open=false;curMut=null;myEdits.length=0;$("edits").innerHTML="";$("editbox").style.display="none";$("write").value="";$("ans").innerHTML="";draw()};
 $("sub").onchange=chapters;["ch","kind","deck"].forEach(x=>$(x).onchange=build);
 onkeydown=e=>{if(e.target.tagName==="SELECT"||e.target.tagName==="TEXTAREA")return;if(e.key==="1")next(0);if(e.key==="2")next(1);if(e.key==="ArrowRight")next();if(e.key==="ArrowLeft")$("prev").click()};
-if(window.visualViewport){const vv=()=>{const kb=Math.max(0,innerHeight-visualViewport.height-visualViewport.offsetTop);
- $("editbox").style.bottom=(12+kb)+"px";if(selWord)selWord.scrollIntoView({block:"center"})};
- visualViewport.addEventListener("resize",vv);visualViewport.addEventListener("scroll",vv)}
+if(window.visualViewport){let kbOpen=false;const vv=()=>{const kb=Math.max(0,innerHeight-visualViewport.height-visualViewport.offsetTop);
+ $("editbox").style.bottom=(12+kb)+"px";
+ if(kb>80&&!kbOpen){kbOpen=true;if(selWord)setTimeout(()=>selWord.scrollIntoView({block:"center"}),60)}
+ if(kb<=80)kbOpen=false};
+ visualViewport.addEventListener("resize",vv)}
 load();
 </script></body></html>
