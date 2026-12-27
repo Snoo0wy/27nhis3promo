@@ -4556,7 +4556,7 @@
         } else if (unit === "세") {
           alt = String(val >= 65 ? val - 5 : val + 5);
         } else {
-          alt = String(val === 1 ? 3 : (val < 10 ? val + 2 : Math.max(1, val - (val >= 60 ? 30 : 10))));
+          const pools = {"일":[3,5,7,10,14,15,20,30,45,60,90,120,180,365],"개월":[1,2,3,6,9,12,18,24,36],"년":[1,2,3,4,5,6,7,10,15,20,30],"명":[2,3,5,7,9,10,15,20,30,50,90,100],"회":[1,2,3,4,5,6,10]}; const pool = (pools[unit] || []).filter(x => x !== val); alt = String(pool.length ? pool[Math.floor(Math.random() * pool.length)] : val + 1);
         }
         candidates.push({
           rule: {
