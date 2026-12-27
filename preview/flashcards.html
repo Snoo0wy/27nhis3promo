@@ -10,13 +10,13 @@ a{color:var(--p)}select,button{font:inherit;color:var(--tx);background:var(--sf)
 select{max-width:100%;margin:0 4px 8px 0}
 #card{display:block;width:100%;box-sizing:border-box;min-height:300px;text-align:left;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;line-height:1.75;height:auto;overflow:visible;padding-bottom:30px;border-radius:22px;padding:22px;cursor:pointer}
 #card small{display:block;color:var(--mu);margin-bottom:10px}
-.b{color:var(--p);font-weight:700}.bad{color:#d92d20;font-weight:700}.good{color:#067647;font-weight:700}textarea{width:100%;box-sizing:border-box;min-height:90px;font:inherit;color:var(--tx);background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-top:12px}#ans{white-space:pre-wrap;word-break:keep-all;margin-top:12px}.r{display:flex;gap:8px;margin-top:12px}.r button{flex:1}
+.b{color:var(--p);font-weight:700}.bad{color:#d92d20;font-weight:700}.good{color:#067647;font-weight:700}textarea{width:100%;box-sizing:border-box;min-height:90px;font:inherit;color:var(--tx);background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-top:12px}#ans{white-space:pre-wrap;word-break:keep-all;margin-top:12px}.w{cursor:pointer;border-radius:4px}.w:hover{background:rgba(49,130,246,.15)}.w.sel{background:rgba(49,130,246,.3);text-decoration:underline}#editbox{display:none;gap:8px;margin-top:10px}#editbox input{flex:1;font:inherit;color:var(--tx);background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:10px 12px}#edits{margin-top:10px;color:var(--mu)}.r{display:flex;gap:8px;margin-top:12px}.r button{flex:1}
 </style></head><body><main>
 <p><a href="./">← 학습 앱</a></p><h2>법령 플래시카드</h2>
 <select id="sub" aria-label="과목"></select><select id="ch" aria-label="장"></select>
 <select id="kind" aria-label="카드 종류"><option value="wrong">틀린 곳 찾기</option><option value="blank">빈칸 카드</option><option value="full">원문 카드 (조문명→원문)</option></select>
 <select id="deck" aria-label="묶음"><option value="all">전체</option><option value="new">아직 안 외운 카드</option><option value="hard">헷갈린 카드</option><option value="wrong">문제 오답 조문</option></select>
-<p id="info"></p><button id="card"></button><textarea id="write" placeholder="틀린 부분을 고친 문장을 여기에 쓰세요"></textarea><div class="r"><button id="check">정답 확인</button></div><div id="ans"></div>
+<p id="info"></p><button id="card"></button><div id="editbox"><input id="editin" placeholder="고친 답을 쓰세요"><button id="editok">수정</button><button id="editcancel">취소</button></div><div id="edits"></div><textarea id="write" placeholder="틀린 부분을 고친 문장을 여기에 쓰세요"></textarea><div class="r"><button id="check">정답 확인</button></div><div id="ans"></div>
 <div class="r"><button id="no">헷갈려 (1)</button><button id="skip">넘기기 (→)</button><button id="yes">외웠어 (2)</button></div>
 </main><script>
 const $=i=>document.getElementById(i),J=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch{return d}};
@@ -81,7 +81,7 @@ function traps(t){
   return m[1]+m[2]+" "+alt[Math.floor(Math.random()*alt.length)]},"반대표현");
  // 숫자 뒤 경계 표현은 위 규칙으로만 (2명 미만 같은 무의미한 조합 방지)
  for(const [a,b] of [["이상","미만"],["미만","이상"],["초과","이하"],["이하","초과"],["미만","이하"],["이하","미만"],["이상","초과"],["초과","이상"]])
-  add(new RegExp("(?<!\\d(?:명|세|일|개월|년|회|%|배) ?)"+a,"g"),()=>b,"반대표현");
+  add(new RegExp("(?<!\\d(?:명|세|일|개월|년|회|%|배) ?)"+a,"g"),m=>(a==="이하"&&/^\s*[\"“「]/.test(t.slice(m.index+2,m.index+6)))?null:b,"반대표현");
  swap("하여야 한다","할 수 있다");swap("할 수 있다","하여야 한다");
  swap("지체 없이","즉시");swap("즉시","지체 없이");
  // 가입자↔피부양자: 조문에 둘 다 나올 때만 (둘 다 나올 수 있는 조문), 직장·지역가입자 복합어는 제외
@@ -112,8 +112,9 @@ function traps(t){
  // ~~로서 ~~한: 뒤 한정 생략
  add(/으?로서 [^,.]{2,40}?(?:정하는|정한|해당하는|인정되는|지정하는) /g,()=>"인 ","로서한정누락");
  // 적용 대상·인용 범위 한정 누락: 제98조제1항 및 제3항 -> 제98조
- add(/(제\d+조(?:의\d+)?)제\d+항(?:\s*(?:및|와|과|,)\s*제\d+항)*/g,m=>m[1],"범위한정누락");
- add(/제\d+조(?:의\d+)?(?:제\d+항)?(?:제\d+호)?에 (?:따른|해당하는|규정한) /g,()=>"","조건누락");
+ const otherLaw=idx=>/「[^」]{0,60}」\s*$/.test(t.slice(Math.max(0,idx-70),idx));
+ add(/(제\d+조(?:의\d+)?)제\d+항(?:\s*(?:및|와|과|,)\s*제\d+항)*/g,m=>otherLaw(m.index)?null:m[1],"범위한정누락");
+ add(/제\d+조(?:의\d+)?(?:제\d+항)?(?:제\d+호)?에 (?:따른|해당하는|규정한) /g,m=>otherLaw(m.index)?null:"","조건누락");
  // 중요 문구 추가: 없는 한정 붙이기
  add(/(?<![가-힣])(가입자|피부양자|사업장|요양기관)(?=[은는이가을를의에와과도만\s,.])/g,m=>"대통령령으로 정하는 "+m[1],"문구추가");
  return out;
@@ -140,14 +141,24 @@ function draw(){
  if(!c){$("card").textContent="";return}
  let body;
  if($("kind").value==="wrong"){if(!curMut)curMut=mutate(c.t);
-  body=curMut?esc(curMut.q)+"\n\n틀린 곳 "+curMut.picked.length+"곳을 찾아 고친 문장을 아래에 쓰세요.":"이 조문은 함정을 만들 수 없어요. 넘기기를 누르세요."}
+  body=curMut?curMut.q.split(/(\s+)/).map(x=>/^\s+$/.test(x)?x:`<span class="w">${esc(x)}</span>`).join("")+"\n\n틀린 곳 "+curMut.picked.length+"곳을 찾아, 틀렸다고 생각하는 단어를 눌러 고쳐 쓰세요.":"이 조문은 함정을 만들 수 없어요. 넘기기를 누르세요."}
  else if($("kind").value==="blank"){let n=0;body=esc(c.t).replace(BK,m=>`<span class="b">${open?m:"( "+(++n)+" )"}</span>`)}
  else body=open?esc(c.t):"이 조문의 원문을 떠올려 보고 눌러서 확인하세요.";
  $("card").innerHTML=`<small>${esc(c.ref)}<br>${esc(c.src)}</small>${body}`;
 }
 function next(v){const c=deck[i];if(!c)return;if(v!==undefined){mem[c.key]=v;try{localStorage.setItem(KEY,JSON.stringify(mem))}catch{}}
- i=(i+1)%deck.length;open=false;curMut=null;$("write").value="";$("ans").innerHTML="";draw()}
+ i=(i+1)%deck.length;open=false;curMut=null;myEdits.length=0;$("edits").innerHTML="";$("editbox").style.display="none";$("write").value="";$("ans").innerHTML="";draw()}
 $("card").onclick=()=>{if($("kind").value!=="wrong"){open=!open;draw()}};
+let selWord=null;const myEdits=[];
+$("card").addEventListener("click",e=>{const w=e.target.closest(".w");if(!w)return;
+ document.querySelectorAll(".w.sel").forEach(x=>x.classList.remove("sel"));w.classList.add("sel");selWord=w;
+ $("editbox").style.display="flex";$("editin").value=w.dataset.fix||"";$("editin").placeholder=w.textContent+" → 고친 답";$("editin").focus()});
+$("editok").onclick=()=>{if(!selWord)return;const v=$("editin").value.trim();if(!v)return;
+ selWord.dataset.fix=v;const ex=myEdits.find(x=>x.el===selWord);
+ if(ex)ex.fix=v;else myEdits.push({el:selWord,orig:selWord.textContent,fix:v});
+ $("edits").innerHTML=myEdits.map(x=>`<div>· ${esc(x.orig)} → <b>${esc(x.fix)}</b></div>`).join("");
+ $("editbox").style.display="none"};
+$("editcancel").onclick=()=>{$("editbox").style.display="none"};
 $("check").onclick=()=>{const c=deck[i];if(!c||!curMut)return;
  let hq="",last=0;const sorted=[...curMut.picked].sort((a,b)=>a.s-b.s);
  // 원문 기준 위치를 문제문 위치로 변환해 하이라이트
