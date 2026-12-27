@@ -59,7 +59,8 @@ async function load(){
     if(/이 (?:정관|규정|법|영|규칙) 시행 (?:전|당시)/.test(t))return;
     if(/^제\d+조\([^)]*특례\)/.test(t)&&/(?:시행 전|시행 당시|개정규정에도 불구하고|종전의)/.test(t))return;
     if(t.length>=40&&t.length<=1200)arts.push({key:a.id+"#"+n,aid:a.id,sub:a.subject||d.subject,ch:a.chapterLabel||"기타",ref:a.ref||d.fileName,src:d.fileName,t})})}}
- fill("sub",[...new Set(arts.map(a=>a.sub))]);chapters();
+ const ORDER=["국민건강보험법","국민건강보험법 시행령","국민건강보험법 시행규칙","정관","직제규정","인사규정","사무관리규정"];
+ fill("sub",[...new Set(arts.map(a=>a.sub))].sort((x,y)=>((ORDER.indexOf(x)+1)||99)-((ORDER.indexOf(y)+1)||99)));chapters();
 }
 function fill(id,l,all){$(id).innerHTML=(all?`<option value="">${all}</option>`:"")+l.map(x=>`<option>${esc(x)}</option>`).join("")}
 function chapters(){fill("ch",[...new Set(arts.filter(a=>a.sub===$("sub").value).map(a=>a.ch))],"전 범위");build()}
