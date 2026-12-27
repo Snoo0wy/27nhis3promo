@@ -156,7 +156,7 @@ $("card").onclick=()=>{if($("kind").value!=="wrong"){open=!open;draw()}};
 let selWord=null;const myEdits=[];
 $("card").addEventListener("click",e=>{const w=e.target.closest(".w");if(!w)return;
  document.querySelectorAll(".w.sel").forEach(x=>x.classList.remove("sel"));w.classList.add("sel");selWord=w;
- $("editbox").style.display="flex";$("editin").value=w.dataset.fix||"";$("editin").placeholder=w.textContent+" → 고친 답";w.scrollIntoView({block:"center"});$("editin").focus({preventScroll:true});
+ $("editbox").style.display="flex";if(window.__placeEdit)window.__placeEdit();$("editin").value=w.dataset.fix||"";$("editin").placeholder=w.textContent+" → 고친 답";w.scrollIntoView({block:"center"});$("editin").focus({preventScroll:true});
  setTimeout(()=>w.scrollIntoView({block:"center"}),400)});
 $("editok").onclick=()=>{if(!selWord)return;const v=$("editin").value.trim();if(!v)return;
  selWord.dataset.fix=v;const ex=myEdits.find(x=>x.el===selWord);
@@ -177,10 +177,12 @@ $("yes").onclick=()=>next(1);$("no").onclick=()=>next(0);$("skip").onclick=()=>n
 $("prev").onclick=()=>{if(!deck.length)return;i=(i-1+deck.length)%deck.length;open=false;curMut=null;myEdits.length=0;$("edits").innerHTML="";$("editbox").style.display="none";$("write").value="";$("ans").innerHTML="";draw()};
 $("sub").onchange=chapters;["ch","kind","deck"].forEach(x=>$(x).onchange=build);
 onkeydown=e=>{if(e.target.tagName==="SELECT"||e.target.tagName==="TEXTAREA")return;if(e.key==="1")next(0);if(e.key==="2")next(1);if(e.key==="ArrowRight")next();if(e.key==="ArrowLeft")$("prev").click()};
-if(window.visualViewport){let kbOpen=false;const vv=()=>{const kb=Math.max(0,innerHeight-visualViewport.height-visualViewport.offsetTop);
- $("editbox").style.bottom=(12+kb)+"px";
+if(window.visualViewport){let kbOpen=false;const vv=()=>{const eb=$("editbox");if(eb.style.display!=="flex")return;
+ const kb=innerHeight-visualViewport.height;
+ eb.style.bottom="auto";eb.style.top=(visualViewport.offsetTop+visualViewport.height-eb.offsetHeight-8)+"px";
  if(kb>80&&!kbOpen){kbOpen=true;if(selWord)setTimeout(()=>selWord.scrollIntoView({block:"center"}),60)}
  if(kb<=80)kbOpen=false};
- visualViewport.addEventListener("resize",vv)}
+ visualViewport.addEventListener("resize",vv);visualViewport.addEventListener("scroll",vv);
+ window.__placeEdit=()=>requestAnimationFrame(vv)}
 load();
 </script></body></html>
