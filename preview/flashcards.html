@@ -73,8 +73,15 @@ function traps(t){
  swap("포함한다","제외한다");swap("제외한다","포함한다");
  swap("포함하여","제외하고");swap("제외하고","포함하여");
  swap("포함한","제외한");swap("제외한","포함한");
- swap("이상","미만");swap("미만","이상");swap("초과","이하");swap("이하","초과");
- swap("미만","이하");swap("이하","미만");swap("이상","초과");swap("초과","이상");
+ add(/(\d[\d,]*)(명|세|일|개월|년|회|%|배) ?(이상|미만|초과|이하)/g,m=>{
+  const n=+m[1].replace(/,/g,"");
+  const alt={"이상":["미만","초과"],"미만":["이상","이하"],"초과":["이하","이상"],"이하":["초과","미만"]}[m[3]]
+   .filter(x=>!(m[2]==="명"&&x==="미만"&&n<=2));
+  if(!alt.length)return null;
+  return m[1]+m[2]+" "+alt[Math.floor(Math.random()*alt.length)]},"반대표현");
+ // 숫자 뒤 경계 표현은 위 규칙으로만 (2명 미만 같은 무의미한 조합 방지)
+ for(const [a,b] of [["이상","미만"],["미만","이상"],["초과","이하"],["이하","초과"],["미만","이하"],["이하","미만"],["이상","초과"],["초과","이상"]])
+  add(new RegExp("(?<!\\d(?:명|세|일|개월|년|회|%|배) ?)"+a,"g"),()=>b,"반대표현");
  swap("하여야 한다","할 수 있다");swap("할 수 있다","하여야 한다");
  swap("지체 없이","즉시");swap("즉시","지체 없이");
  // 가입자↔피부양자: 조문에 둘 다 나올 때만 (둘 다 나올 수 있는 조문), 직장·지역가입자 복합어는 제외
@@ -90,10 +97,12 @@ function traps(t){
  // 숫자 변경
  add(/(?<![제법\d])(\d[\d,]*)(일|개월|년|명|회|세|%|배)/g,m=>{const n=+m[1].replace(/,/g,"");if(!n)return null;if(m[2]==='명'&&(n===1||/(위원장|원장|이사장|장관|차관|대표|의장)\s*$/.test(t.slice(Math.max(0,m.index-12),m.index))))return null;const v=n>=10?n+10:n+1;return v.toLocaleString()+m[2]},"숫자");
  // 중요 문구 누락: 위임 문구·수식어 삭제
- add(/(대통령령|보건복지부령|총리령|정관)(으로 정하는|으로 정한다)/g,m=>{
-  const pool=["대통령령","보건복지부령","총리령","정관"].filter(x=>x!==m[1]);
-  return pool[Math.floor(Math.random()*pool.length)]+m[2]},"위임교체");
- add(/(각각|우선|직접|모두|전부) /g,()=>"","문구누락");
+ add(/(대통령령|보건복지부령|정관)(으로 정하는|으로 정한다)|(보건복지부장관|이사장)(이 정하는|이 정한다|이 정하여 고시하는|이 정하여 고시한다)/g,m=>{
+  const end=m[0].endsWith("한다")?"한다":"하는";
+  const forms=["대통령령으로 정"+end,"보건복지부령으로 정"+end,"정관으로 정"+end,
+   "보건복지부장관이 정"+end,"보건복지부장관이 정하여 고시"+end,"이사장이 정"+end]
+   .filter(x=>x!==m[0]);
+  return forms[Math.floor(Math.random()*forms.length)]},"위임교체");
  // 조건 누락: 같은 사업장·업무·보수 등 병렬 조건 하나 삭제, 상당 누락
  add(/같은 (사업장|업무|보수)(에서|에|를|을)? ?(종사하고|받는|종사하는)? ?/g,()=>"","조건누락");
  add(/에 상당하는 /g,()=>"의 ","문구누락");
@@ -140,6 +149,12 @@ function next(v){const c=deck[i];if(!c)return;if(v!==undefined){mem[c.key]=v;try
  i=(i+1)%deck.length;open=false;curMut=null;$("write").value="";$("ans").innerHTML="";draw()}
 $("card").onclick=()=>{if($("kind").value!=="wrong"){open=!open;draw()}};
 $("check").onclick=()=>{const c=deck[i];if(!c||!curMut)return;
+ let hq="",last=0;const sorted=[...curMut.picked].sort((a,b)=>a.s-b.s);
+ // 원문 기준 위치를 문제문 위치로 변환해 하이라이트
+ let shift=0;const marks=sorted.map(x=>{const st=x.s+shift;shift+=x.repl.length-(x.e-x.s);return{st,en:st+x.repl.length,x}});
+ for(const mk of marks){hq+=esc(curMut.q.slice(last,mk.st))+(mk.x.repl?`<span class="bad">${esc(mk.x.repl)}</span>`:`<span class="bad">⌫</span>`);last=mk.en}
+ hq+=esc(curMut.q.slice(last));
+ $("card").innerHTML=`<small>${esc(c.ref)}<br>${esc(c.src)}</small>${hq}`;
  const list=curMut.picked.map(x=>`<div>· <span class="bad">${esc(x.repl||"⌫누락")}</span> → <span class="good">${esc(x.orig)}</span> <small>(${esc(x.type)})</small></div>`).join("");
  $("ans").innerHTML="<b>틀린 곳 "+curMut.picked.length+"곳</b>"+list+"<br><b>원문</b><br>"+esc(c.t)};
 $("yes").onclick=()=>next(1);$("no").onclick=()=>next(0);$("skip").onclick=()=>next();
