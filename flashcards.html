@@ -16,7 +16,7 @@ select{max-width:100%;margin:0 4px 8px 0}
 <select id="sub" aria-label="과목"></select><select id="ch" aria-label="장"></select>
 <select id="kind" aria-label="카드 종류"><option value="wrong">틀린 곳 찾기</option><option value="blank">빈칸 카드</option><option value="full">원문 카드 (조문명→원문)</option></select>
 <select id="deck" aria-label="묶음"><option value="all">전체</option><option value="new">아직 안 외운 카드</option><option value="hard">헷갈린 카드</option><option value="wrong">문제 오답 조문</option></select>
-<p id="info"></p><div id="card" role="button" tabindex="0"></div><div id="editbox"><input id="editin" placeholder="고친 답을 쓰세요"><button id="editok">수정</button><button id="editcancel">취소</button></div><div id="edits"></div><textarea id="write" placeholder="틀린 부분을 고친 문장을 여기에 쓰세요"></textarea><div class="r"><button id="check">정답 확인</button></div><div id="ans"></div>
+<p id="info"></p><div id="card" role="button" tabindex="0"></div><div id="editbox"><input id="editin" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" name="fix-answer" placeholder="고친 답을 쓰세요"><button id="editok">수정</button><button id="editcancel">취소</button></div><div id="edits"></div><textarea id="write" placeholder="틀린 부분을 고친 문장을 여기에 쓰세요"></textarea><div class="r"><button id="check">정답 확인</button></div><div id="ans"></div>
 <div class="r"><button id="prev">← 이전</button><button id="skip">넘기기 (→)</button><button id="no">헷갈려 (1)</button><button id="yes">외웠어 (2)</button></div>
 </main><script>
 const $=i=>document.getElementById(i),J=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch{return d}};
