@@ -17,7 +17,7 @@ select{max-width:100%;margin:0 4px 8px 0}
 <select id="kind" aria-label="카드 종류"><option value="wrong">틀린 곳 찾기</option><option value="blank">빈칸 카드</option><option value="full">원문 카드 (조문명→원문)</option></select>
 <select id="deck" aria-label="묶음"><option value="all">전체</option><option value="new">아직 안 외운 카드</option><option value="hard">헷갈린 카드</option><option value="wrong">문제 오답 조문</option></select>
 <p id="info"></p><button id="card"></button><div id="editbox"><input id="editin" placeholder="고친 답을 쓰세요"><button id="editok">수정</button><button id="editcancel">취소</button></div><div id="edits"></div><textarea id="write" placeholder="틀린 부분을 고친 문장을 여기에 쓰세요"></textarea><div class="r"><button id="check">정답 확인</button></div><div id="ans"></div>
-<div class="r"><button id="no">헷갈려 (1)</button><button id="skip">넘기기 (→)</button><button id="yes">외웠어 (2)</button></div>
+<div class="r"><button id="prev">← 이전</button><button id="no">헷갈려 (1)</button><button id="skip">넘기기 (→)</button><button id="yes">외웠어 (2)</button></div>
 </main><script>
 const $=i=>document.getElementById(i),J=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch{return d}};
 const KEY="nhis_flash_v1";let mem=J(KEY,{}),arts=[],deck=[],i=0,open=false;
@@ -141,7 +141,7 @@ function draw(){
  if(!c){$("card").textContent="";return}
  let body;
  if($("kind").value==="wrong"){if(!curMut)curMut=mutate(c.t);
-  body=curMut?curMut.q.split(/(\s+)/).map(x=>/^\s+$/.test(x)?x:`<span class="w">${esc(x)}</span>`).join("")+"\n\n틀린 곳 "+curMut.picked.length+"곳을 찾아, 틀렸다고 생각하는 단어를 눌러 고쳐 쓰세요.":"이 조문은 함정을 만들 수 없어요. 넘기기를 누르세요."}
+  body=curMut?curMut.q.split(/([가-힣]+할 수 있다|[가-힣]+하여야 한다|[가-힣]+해야 한다|할 수 있다|하여야 한다|해야 한다|정하여 고시하는|정하여 고시한다|대통령령으로 정하는|보건복지부령으로 정하는|정관으로 정하는|보건복지부장관이 정하는|이사장이 정하는|\s+)/).filter(x=>x).map(x=>/^\s+$/.test(x)?x:`<span class="w">${esc(x)}</span>`).join("")+"\n\n틀린 곳 "+curMut.picked.length+"곳을 찾아, 틀렸다고 생각하는 단어를 눌러 고쳐 쓰세요.":"이 조문은 함정을 만들 수 없어요. 넘기기를 누르세요."}
  else if($("kind").value==="blank"){let n=0;body=esc(c.t).replace(BK,m=>`<span class="b">${open?m:"( "+(++n)+" )"}</span>`)}
  else body=open?esc(c.t):"이 조문의 원문을 떠올려 보고 눌러서 확인하세요.";
  $("card").innerHTML=`<small>${esc(c.ref)}<br>${esc(c.src)}</small>${body}`;
@@ -169,7 +169,8 @@ $("check").onclick=()=>{const c=deck[i];if(!c||!curMut)return;
  const list=curMut.picked.map(x=>`<div>· <span class="bad">${esc(x.repl||"⌫누락")}</span> → <span class="good">${esc(x.orig)}</span> <small>(${esc(x.type)})</small></div>`).join("");
  $("ans").innerHTML="<b>틀린 곳 "+curMut.picked.length+"곳</b>"+list+"<br><b>원문</b><br>"+esc(c.t)};
 $("yes").onclick=()=>next(1);$("no").onclick=()=>next(0);$("skip").onclick=()=>next();
+$("prev").onclick=()=>{if(!deck.length)return;i=(i-1+deck.length)%deck.length;open=false;curMut=null;myEdits.length=0;$("edits").innerHTML="";$("editbox").style.display="none";$("write").value="";$("ans").innerHTML="";draw()};
 $("sub").onchange=chapters;["ch","kind","deck"].forEach(x=>$(x).onchange=build);
-onkeydown=e=>{if(e.target.tagName==="SELECT"||e.target.tagName==="TEXTAREA")return;if(e.key==="1")next(0);if(e.key==="2")next(1);if(e.key==="ArrowRight")next()};
+onkeydown=e=>{if(e.target.tagName==="SELECT"||e.target.tagName==="TEXTAREA")return;if(e.key==="1")next(0);if(e.key==="2")next(1);if(e.key==="ArrowRight")next();if(e.key==="ArrowLeft")$("prev").click()};
 load();
 </script></body></html>
