@@ -78,8 +78,13 @@ function traps(t){
  swap("하여야 한다","할 수 있다");swap("할 수 있다","하여야 한다");
  swap("지체 없이","즉시");swap("즉시","지체 없이");
  if(!t.includes("피부양자"))swap("가입자","피부양자");if(!t.includes("가입자"))swap("피부양자","가입자");
+ // 임명·지명 등 주체 교체
+ add(/(보건복지부장관|공단의 이사장|공단 이사장|심사평가원의 원장|심사평가원장|이사장|원장)(이|가) (임명|지명|위촉|선임|해임|해촉)/g,m=>{
+  const subs=["보건복지부장관","공단 이사장","심사평가원의 원장"].filter(x=>x!==m[1]&&!m[1].includes(x)&&!x.includes(m[1]));
+  if(!subs.length)return null;const sub=subs[Math.floor(Math.random()*subs.length)];
+  return sub+(/(장관|원장|이사장)$/.test(sub)?"이":"가")+" "+m[3]},"주체교체");
  // 숫자 변경
- add(/(?<![제법\d])(\d[\d,]*)(일|개월|년|명|회|세|%|배)/g,m=>{const n=+m[1].replace(/,/g,"");if(!n)return null;const v=n>=10?n+10:n+1;return v.toLocaleString()+m[2]},"숫자");
+ add(/(?<![제법\d])(\d[\d,]*)(일|개월|년|명|회|세|%|배)/g,m=>{const n=+m[1].replace(/,/g,"");if(!n)return null;if(m[2]==='명'&&(n===1||/(위원장|원장|이사장|장관|차관|대표|의장)\s*$/.test(t.slice(Math.max(0,m.index-12),m.index))))return null;const v=n>=10?n+10:n+1;return v.toLocaleString()+m[2]},"숫자");
  // 중요 문구 누락: 위임 문구·수식어 삭제
  add(/(대통령령|보건복지부령|총리령)으로 정하는 /g,()=>"","문구누락");
  add(/(각각|우선|직접|모두|전부) /g,()=>"","문구누락");
