@@ -11,16 +11,16 @@ a{color:var(--p)}select,#prev{background:#2b3446;color:#c7d2e8;border-color:#3d4
 #no{background:#40262b;color:#f3a7b3;border-color:#63333c}
 #yes{background:#1f3a2e;color:#8fe3b6;border-color:#2f5c46}
 button{font:inherit;color:var(--tx);background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:8px 12px}
-select{max-width:100%;margin:0 4px 8px 0}
+.sels{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}select{width:100%;box-sizing:border-box;font-size:16px;padding:12px 10px;border-radius:12px;border:1px solid #3d4a63}#ref{color:var(--mu);margin:12px 2px 0;font-size:14px}.homebtn{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;background:var(--sf);border:1px solid var(--bd);text-decoration:none;font-size:20px}
 #card{display:block;width:100%;box-sizing:border-box;min-height:300px;text-align:left;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;line-height:1.75;height:auto;overflow:visible;padding-bottom:30px;border-radius:22px;padding:22px;cursor:pointer}
 #card small{display:block;color:var(--mu);margin-bottom:10px}
 .b{color:var(--p);font-weight:700}.bad{color:#d92d20;font-weight:700}.good{color:#067647;font-weight:700}textarea{width:100%;box-sizing:border-box;min-height:90px;font:inherit;color:var(--tx);background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-top:12px}#ans{white-space:pre-wrap;word-break:keep-all;margin-top:12px}.w{cursor:pointer;border-radius:4px}.w:hover{background:rgba(49,130,246,.15)}.w.sel{background:rgba(49,130,246,.3);text-decoration:underline}#editbox{display:none;gap:8px;position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:50;background:var(--sf);border:1px solid var(--bd);border-radius:16px;padding:10px;box-shadow:0 8px 30px rgba(0,0,0,.25)}#editbox input{flex:1;font-size:16px;color:var(--tx);background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:10px 12px}#edits{margin-top:10px;color:var(--mu)}.r{display:flex;gap:8px;margin-top:12px}.r button{flex:1}
 </style></head><body><main>
-<p><a href="./">← 학습 앱</a></p><h2>법령 플래시카드</h2>
-<select id="sub" aria-label="과목"></select><select id="ch" aria-label="장"></select>
+<p><a class="homebtn" href="./" aria-label="홈">⌂</a></p><h2>법령 플래시카드</h2>
+<div class="sels"><select id="sub" aria-label="과목"></select><select id="ch" aria-label="장"></select>
 <select id="kind" aria-label="카드 종류"><option value="wrong">틀린 곳 찾기</option><option value="blank">빈칸 카드</option><option value="full">원문 카드 (조문명→원문)</option></select>
-<select id="deck" aria-label="묶음"><option value="all">전체</option><option value="new">아직 안 외운 카드</option><option value="hard">헷갈린 카드</option><option value="wrong">문제 오답 조문</option></select>
-<p id="info"></p><div id="card" role="button" tabindex="0"></div><div id="editbox"><input id="editin" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" name="fix-answer" placeholder="고친 답을 쓰세요"><button id="editok">수정</button><button id="editcancel">취소</button></div><div id="edits"></div><textarea id="write" placeholder="틀린 부분을 고친 문장을 여기에 쓰세요"></textarea><div class="r"><button id="check">정답 확인</button></div><div id="ans"></div>
+<select id="deck" aria-label="묶음"><option value="all">전체</option><option value="new">아직 안 외운 카드</option><option value="hard">헷갈린 카드</option><option value="wrong">문제 오답 조문</option></select></div>
+<p id="info"></p><div id="card" role="button" tabindex="0"></div><div id="editbox"><input id="editin" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" name="fix-answer" placeholder="고친 답을 쓰세요"><button id="editok">수정</button><button id="editcancel">취소</button></div><div id="edits"></div><div id="ref"></div><textarea id="write" placeholder="틀린 부분을 고친 문장을 여기에 쓰세요"></textarea><div class="r"><button id="check">정답 확인</button></div><div id="ans"></div>
 <div class="r"><button id="prev">← 이전</button><button id="skip">넘기기</button><button id="no">헷갈려</button><button id="yes">외웠어</button></div>
 </main><script>
 const $=i=>document.getElementById(i),J=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch{return d}};
@@ -157,7 +157,7 @@ function draw(){$("write").style.display=$("kind").value==="wrong"?"none":"";
   body=curMut?curMut.q.split(/([가-힣]+할 수 있다|[가-힣]+하여야 한다|[가-힣]+해야 한다|할 수 있다|하여야 한다|해야 한다|정하여 고시하는|정하여 고시한다|대통령령으로 정하는|보건복지부령으로 정하는|정관으로 정하는|보건복지부장관이 정하는|이사장이 정하는|\s+)/).filter(x=>x).map(x=>/^\s+$/.test(x)?x:`<span class="w">${esc(x)}</span>`).join("")+"\n\n틀린 곳 "+curMut.picked.length+"곳을 찾아, 틀렸다고 생각하는 단어를 눌러 고쳐 쓰세요.":"이 조문은 함정을 만들 수 없어요. 넘기기를 누르세요."}
  else if($("kind").value==="blank"){let n=0;body=esc(c.t).replace(BK,m=>`<span class="b">${open?m:"( "+(++n)+" )"}</span>`)}
  else body=open?esc(c.t):"이 조문의 원문을 떠올려 보고 눌러서 확인하세요.";
- $("card").innerHTML=`<small>${esc(c.ref)}<br>${esc(c.src)}</small>${body}`;
+ $("card").innerHTML=body;$("ref").innerHTML=esc(c.ref)+"<br>"+esc(c.src);
 }
 function next(v){const c=deck[i];if(!c)return;if(v!==undefined){mem[c.key]=v;try{localStorage.setItem(KEY,JSON.stringify(mem))}catch{}}
  i=(i+1)%deck.length;open=false;curMut=null;myEdits.length=0;$("edits").innerHTML="";$("editbox").style.display="none";$("write").value="";$("ans").innerHTML="";draw()}
