@@ -45,7 +45,7 @@ function joinPdfLines(t){
 }
 const clean=t=>joinPdfLines(t).replace(/<(개정|신설|변경)[^>]*>|\[(본조신설|전문개정|제목개정|본항신설)[^\]]*\]/g,"").replace(/「\s+/g,"「").replace(/\s+」/g,"」").replace(/^\s*-\s*\d+\s*-\s*$/gm,"").replace(/(따) (른|라)|한 다(?=[\s.,]|$)|경 우|다 음|의 료|은 행|기 관|의 하|관 한|위 한|대 한|해 당|의료 기관|정 한|본 다/g,(m,a,b)=>a?a+b:m.replace(" ","")).replace(/[ \t]{2,}/g," ").trim();
 async function load(){
- let shared=[];try{shared=(await(await fetch("./shared-library.json")).json()).documents||[]}catch{}
+ let shared=[];try{shared=(await(await fetch(location.pathname.includes("/preview/")?"../shared-library.json":"./shared-library.json")).json()).documents||[]}catch{}
  const docs=new Map([...shared,...await fromDB()].map(d=>[d.id,d]));
  for(const d of docs.values()){if(d.sourceRole==="textbook"||!Array.isArray(d.articles))continue;
   for(const a of d.articles){if(a.chapter==="sup"||a.sourceRole==="textbook"||/부칙|시행일|경과조치|적용례|다른 법령/.test(a.ref||""))continue;
