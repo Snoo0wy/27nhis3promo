@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="ko"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>법령 플래시카드 | 27상nhis3급준비</title><link rel="icon" href="icons/favicon-32.png">
 <style>
 :root{--p:#3182F6;--bg:#F2F4F6;--sf:#fff;--tx:#191F28;--mu:#59636E;--bd:#E5E8EB}
@@ -10,7 +10,7 @@ a{color:var(--p)}select,button{font:inherit;color:var(--tx);background:var(--sf)
 select{max-width:100%;margin:0 4px 8px 0}
 #card{display:block;width:100%;box-sizing:border-box;min-height:300px;text-align:left;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;line-height:1.75;height:auto;overflow:visible;padding-bottom:30px;border-radius:22px;padding:22px;cursor:pointer}
 #card small{display:block;color:var(--mu);margin-bottom:10px}
-.b{color:var(--p);font-weight:700}.bad{color:#d92d20;font-weight:700}.good{color:#067647;font-weight:700}textarea{width:100%;box-sizing:border-box;min-height:90px;font:inherit;color:var(--tx);background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-top:12px}#ans{white-space:pre-wrap;word-break:keep-all;margin-top:12px}.w{cursor:pointer;border-radius:4px}.w:hover{background:rgba(49,130,246,.15)}.w.sel{background:rgba(49,130,246,.3);text-decoration:underline}#editbox{display:none;gap:8px;position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:50;background:var(--sf);border:1px solid var(--bd);border-radius:16px;padding:10px;box-shadow:0 8px 30px rgba(0,0,0,.25)}#editbox input{flex:1;font:inherit;color:var(--tx);background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:10px 12px}#edits{margin-top:10px;color:var(--mu)}.r{display:flex;gap:8px;margin-top:12px}.r button{flex:1}
+.b{color:var(--p);font-weight:700}.bad{color:#d92d20;font-weight:700}.good{color:#067647;font-weight:700}textarea{width:100%;box-sizing:border-box;min-height:90px;font:inherit;color:var(--tx);background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-top:12px}#ans{white-space:pre-wrap;word-break:keep-all;margin-top:12px}.w{cursor:pointer;border-radius:4px}.w:hover{background:rgba(49,130,246,.15)}.w.sel{background:rgba(49,130,246,.3);text-decoration:underline}#editbox{display:none;gap:8px;position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:50;background:var(--sf);border:1px solid var(--bd);border-radius:16px;padding:10px;box-shadow:0 8px 30px rgba(0,0,0,.25)}#editbox input{flex:1;font-size:16px;color:var(--tx);background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:10px 12px}#edits{margin-top:10px;color:var(--mu)}.r{display:flex;gap:8px;margin-top:12px}.r button{flex:1}
 </style></head><body><main>
 <p><a href="./">← 학습 앱</a></p><h2>법령 플래시카드</h2>
 <select id="sub" aria-label="과목"></select><select id="ch" aria-label="장"></select>
@@ -156,7 +156,8 @@ $("card").onclick=()=>{if($("kind").value!=="wrong"){open=!open;draw()}};
 let selWord=null;const myEdits=[];
 $("card").addEventListener("click",e=>{const w=e.target.closest(".w");if(!w)return;
  document.querySelectorAll(".w.sel").forEach(x=>x.classList.remove("sel"));w.classList.add("sel");selWord=w;
- $("editbox").style.display="flex";$("editin").value=w.dataset.fix||"";$("editin").placeholder=w.textContent+" → 고친 답";w.scrollIntoView({block:"center",behavior:"smooth"});setTimeout(()=>$("editin").focus({preventScroll:true}),350)});
+ $("editbox").style.display="flex";$("editin").value=w.dataset.fix||"";$("editin").placeholder=w.textContent+" → 고친 답";w.scrollIntoView({block:"center"});$("editin").focus({preventScroll:true});
+ setTimeout(()=>w.scrollIntoView({block:"center"}),400)});
 $("editok").onclick=()=>{if(!selWord)return;const v=$("editin").value.trim();if(!v)return;
  selWord.dataset.fix=v;const ex=myEdits.find(x=>x.el===selWord);
  if(ex)ex.fix=v;else myEdits.push({el:selWord,orig:selWord.textContent,fix:v});
@@ -176,5 +177,8 @@ $("yes").onclick=()=>next(1);$("no").onclick=()=>next(0);$("skip").onclick=()=>n
 $("prev").onclick=()=>{if(!deck.length)return;i=(i-1+deck.length)%deck.length;open=false;curMut=null;myEdits.length=0;$("edits").innerHTML="";$("editbox").style.display="none";$("write").value="";$("ans").innerHTML="";draw()};
 $("sub").onchange=chapters;["ch","kind","deck"].forEach(x=>$(x).onchange=build);
 onkeydown=e=>{if(e.target.tagName==="SELECT"||e.target.tagName==="TEXTAREA")return;if(e.key==="1")next(0);if(e.key==="2")next(1);if(e.key==="ArrowRight")next();if(e.key==="ArrowLeft")$("prev").click()};
+if(window.visualViewport){const vv=()=>{const kb=Math.max(0,innerHeight-visualViewport.height-visualViewport.offsetTop);
+ $("editbox").style.bottom=(12+kb)+"px";if(selWord)selWord.scrollIntoView({block:"center"})};
+ visualViewport.addEventListener("resize",vv);visualViewport.addEventListener("scroll",vv)}
 load();
 </script></body></html>
