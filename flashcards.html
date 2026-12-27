@@ -137,6 +137,7 @@ function mutate(t){
  if(!c.length)return null;
  const want=1+Math.floor(Math.random()*Math.min(4,c.length));
  const picked=[];
+ for(const x of c){if(picked.length>=want)break;if(picked.some(y=>(x.s<y.e&&y.s<x.e)||(y.orig===x.orig&&y.repl===x.repl)))continue;picked.push(x)}
  picked.sort((a,b)=>a.s-b.s);
  let q="",last=0;for(const x of picked){q+=t.slice(last,x.s)+x.repl;last=x.e}q+=t.slice(last);
  return {q,picked};
