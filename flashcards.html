@@ -6,7 +6,11 @@
 @media(prefers-color-scheme:dark){:root{--bg:#14181d;--sf:#1d232b;--tx:#eef1f4;--mu:#9aa4b0;--bd:#2e3641}}
 body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.7 system-ui,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 main{max-width:720px;margin:0 auto;padding:16px}
-a{color:var(--p)}select,button{font:inherit;color:var(--tx);background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:8px 12px}
+a{color:var(--p)}select,#prev{background:#2b3446;color:#c7d2e8;border-color:#3d4a63}
+#skip{background:#3a3320;color:#f2d38a;border-color:#5c502c}
+#no{background:#40262b;color:#f3a7b3;border-color:#63333c}
+#yes{background:#1f3a2e;color:#8fe3b6;border-color:#2f5c46}
+button{font:inherit;color:var(--tx);background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:8px 12px}
 select{max-width:100%;margin:0 4px 8px 0}
 #card{display:block;width:100%;box-sizing:border-box;min-height:300px;text-align:left;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;line-height:1.75;height:auto;overflow:visible;padding-bottom:30px;border-radius:22px;padding:22px;cursor:pointer}
 #card small{display:block;color:var(--mu);margin-bottom:10px}
@@ -17,7 +21,7 @@ select{max-width:100%;margin:0 4px 8px 0}
 <select id="kind" aria-label="카드 종류"><option value="wrong">틀린 곳 찾기</option><option value="blank">빈칸 카드</option><option value="full">원문 카드 (조문명→원문)</option></select>
 <select id="deck" aria-label="묶음"><option value="all">전체</option><option value="new">아직 안 외운 카드</option><option value="hard">헷갈린 카드</option><option value="wrong">문제 오답 조문</option></select>
 <p id="info"></p><div id="card" role="button" tabindex="0"></div><div id="editbox"><input id="editin" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" name="fix-answer" placeholder="고친 답을 쓰세요"><button id="editok">수정</button><button id="editcancel">취소</button></div><div id="edits"></div><textarea id="write" placeholder="틀린 부분을 고친 문장을 여기에 쓰세요"></textarea><div class="r"><button id="check">정답 확인</button></div><div id="ans"></div>
-<div class="r"><button id="prev">← 이전</button><button id="skip">넘기기 (→)</button><button id="no">헷갈려 (1)</button><button id="yes">외웠어 (2)</button></div>
+<div class="r"><button id="prev">← 이전</button><button id="skip">넘기기</button><button id="no">헷갈려</button><button id="yes">외웠어</button></div>
 </main><script>
 const $=i=>document.getElementById(i),J=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch{return d}};
 const KEY="nhis_flash_v1";let mem=J(KEY,{}),arts=[],deck=[],i=0,open=false;
@@ -85,7 +89,7 @@ function traps(t){
   return m[1]+m[2]+" "+alt[Math.floor(Math.random()*alt.length)]},"반대표현");
  // 숫자 뒤 경계 표현은 위 규칙으로만 (2명 미만 같은 무의미한 조합 방지)
  for(const [a,b] of [["이상","미만"],["미만","이상"],["초과","이하"],["이하","초과"],["미만","이하"],["이하","미만"],["이상","초과"],["초과","이상"]])
-  add(new RegExp("(?<!\\d(?:명|세|일|개월|년|회|%|배) ?)"+a,"g"),m=>(a==="이하"&&/^\s*[\"“「]/.test(t.slice(m.index+2,m.index+6)))?null:b,"반대표현");
+  add(new RegExp("(?<!\\d(?:명|세|일|개월|년|회|%|배) ?)"+a,"g"),m=>((a==="이하"||a==="이상")&&/["“「]|라 한다|이라 한다/.test(t.slice(m.index+2,m.index+24)))?null:b,"반대표현");
  swap("하여야 한다","할 수 있다");swap("할 수 있다","하여야 한다");
  swap("지체 없이","즉시");swap("즉시","지체 없이");
  // 가입자↔피부양자: 조문에 둘 다 나올 때만 (둘 다 나올 수 있는 조문), 직장·지역가입자 복합어는 제외
