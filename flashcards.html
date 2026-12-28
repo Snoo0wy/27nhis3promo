@@ -53,7 +53,7 @@ const fixSpacing=t=>{for(const w of COMPOUNDS){t=t.replace(new RegExp(w.split(""
  t=t.replace(/(?<![가-힣])([가-힣]) ([가-힣]{2,})(?=[\s.,·)\]]|$)/g,(m,a,b)=>
   "각수에이그라로항호및법영의된년일등야조와한또제전후중내외상하명세원".includes(a)?m:a+b);
  return t};
-const clean=t=>fixSpacing(joinPdfLines(t).replace(/<(개정|신설|변경)[^>]*>?|\[(본조신설|전문개정|제목개정|본항신설)[^\]]*\]/g,"").replace(/「\s+/g,"「").replace(/\s+」/g,"」").replace(/^\s*-\s*\d+\s*-\s*$/gm,"").replace(/(따) (른|라)|한 다(?=[\s.,]|$)|경 우|다 음|의 료|은 행|기 관|의 하|관 한|위 한|대 한|해 당|의료 기관|정 한|본 다/g,(m,a,b)=>a?a+b:m.replace(" ","")).replace(/[ \t]{2,}/g," ").trim());
+const clean=t=>fixSpacing(joinPdfLines(t).replace(/<(개정|신설|변경)[^>]*>?|\[(본조신설|전문개정|제목개정|본항신설)[^\]]*\]/g,"").replace(/「\s+/g,"「").replace(/\s+」/g,"」").replace(/^\s*-\s*\d+\s*-\s*$/gm,"").replace(/(따) (른|라)|한 다(?=[\s.,]|$)|경 우|다 음|의 료|은 행|기 관|의 하|관 한|위 한|대 한|해 당|의료 기관|정 한|본 다|금 액/g,(m,a,b)=>a?a+b:m.replace(" ","")).replace(/[ \t]{2,}/g," ").trim());
 async function load(){
  let shared=[];try{shared=(await(await fetch(location.pathname.includes("/preview/")?"../shared-library.json":"./shared-library.json")).json()).documents||[]}catch{}
  const docs=new Map([...shared,...await fromDB()].map(d=>[d.id,d]));
@@ -107,7 +107,7 @@ function traps(t){
   if(!subs.length)return null;const sub=subs[Math.floor(Math.random()*subs.length)];
   return sub+(/(장관|원장|이사장)$/.test(sub)?"이":"가")+" "+m[3]},"주체교체");
  // 숫자 변경
- add(/(?<![제법\d])(\d[\d,]*)(일|개월|년|명|회|세|%|배)/g,m=>{const n=+m[1].replace(/,/g,"");if(!n)return null;if(m[2]==='명'&&(n===1||/(위원장|원장|이사장|장관|차관|대표|의장)\s*$/.test(t.slice(Math.max(0,m.index-12),m.index))))return null;const pools={'일':[3,5,7,10,14,15,20,30,45,60,90,120,180,365],'개월':[1,2,3,6,9,12,18,24,36],'년':[1,2,3,4,5,6,7,10,15,20,30],'명':[2,3,5,7,9,10,15,20,30,50,90,100],'회':[1,2,3,4,5,6,10],'세':[6,18,19,20,40,60,65,70,75],'배':[2,3,5,10],'%':[5,10,20,30,50,70,80,90]};const pool=(pools[m[2]]||[]).filter(x=>x!==n);const v=pool.length?pool[Math.floor(Math.random()*pool.length)]:(n>=10?n+10:n+1);return v.toLocaleString()+m[2]},"숫자");
+ add(/(?<![제법\d])(\d[\d,]*)(일|개월|년|명|회|세|%|배)/g,m=>{const n=+m[1].replace(/,/g,"");if(!n)return null;if(m[2]==='명'&&(n===1||/(위원장|원장|이사장|장관|차관|대표|의장)\s*$/.test(t.slice(Math.max(0,m.index-12),m.index))))return null;const isDate=m[2]==='일'&&/(?:매월|\d{1,2}월)\s*$/.test(t.slice(Math.max(0,m.index-6),m.index));const pools={'일':isDate?[1,2,3,5,7,10,15,20,25,28,30,31]:[3,5,7,10,14,15,20,30,45,60,90,120,180,365],'개월':[1,2,3,6,9,12,18,24,36],'년':[1,2,3,4,5,6,7,10,15,20,30],'명':[2,3,5,7,9,10,15,20,30,50,90,100],'회':[1,2,3,4,5,6,10],'세':[6,18,19,20,40,60,65,70,75],'배':[2,3,5,10],'%':[5,10,20,30,50,70,80,90]};const pool=(pools[m[2]]||[]).filter(x=>x!==n);const v=pool.length?pool[Math.floor(Math.random()*pool.length)]:(n>=10?n+10:n+1);return v.toLocaleString()+m[2]},"숫자");
  // 중요 문구 누락: 위임 문구·수식어 삭제
  add(/(대통령령|보건복지부령|정관)(으로 정하는|으로 정한다)|(보건복지부장관|이사장)(이 정하는|이 정한다|이 정하여 고시하는|이 정하여 고시한다)/g,m=>{
   const end=m[0].endsWith("한다")?"한다":"하는";
